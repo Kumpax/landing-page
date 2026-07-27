@@ -1,0 +1,142 @@
+@import 'tailwindcss' source(none);
+@source '../**/*.{js,ts,jsx,tsx}';
+
+@import 'tw-animate-css';
+
+/* Micro-interactions: homogenise every existing transition-* utility (hover on
+   buttons, links, cards...) to a soft 300ms instead of Tailwind's 150ms default. */
+@theme {
+  --default-transition-duration: 300ms;
+}
+
+/* Scroll reveal: paired with the <Reveal> wrapper in App.tsx (IntersectionObserver
+   toggles the `reveal-visible` class, no animation library involved). Custom
+   ease-out-expo-ish curve instead of plain ease-out for a more crafted deceleration. */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Signature motion — hero map: a signal travels from the Dakar HQ node out to
+   each connected country, echoing "KumpaX connects businesses across Africa"
+   instead of a static illustration. Ambient, continuous, low-key. */
+.map-connection {
+  animation: map-dash-travel 2.4s linear infinite;
+}
+
+.map-ping {
+  animation: map-ping 2.6s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+
+@keyframes map-dash-travel {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+@keyframes map-ping {
+  0% {
+    r: 2;
+    opacity: 0.55;
+  }
+  70%, 100% {
+    r: 15;
+    opacity: 0;
+  }
+}
+
+/* "Notre approche" timeline: the gradient connector draws itself in once the
+   section is visible, rather than appearing instantly — echoes the same
+   connective motif as the hero map, this time as a literal progression through
+   6 steps (order genuinely carries meaning here). */
+.approach-line-h {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s;
+}
+
+.approach-line-v {
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s;
+}
+
+.reveal-visible .approach-line-h {
+  transform: scaleX(1);
+}
+
+.reveal-visible .approach-line-v {
+  transform: scaleY(1);
+}
+
+/* "Développement & langages" logo strip: translucent, borderless, scrolling
+   marquee instead of a static badge grid. The track renders the list twice —
+   translateX(-50%) is then exactly one full set, so the loop is seamless
+   regardless of how many logos there are. */
+.marquee-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+.marquee-track {
+  animation: marquee-scroll 26s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes marquee-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  .map-connection,
+  .map-ping {
+    animation: none;
+  }
+
+  .approach-line-h,
+  .approach-line-v {
+    transform: none;
+    transition: none;
+  }
+
+  /* Scrolling logos become a static, wrapped row instead of an infinite loop —
+     the duplicated set (aria-hidden, only there to make the loop seamless) is
+     hidden so logos aren't shown twice. */
+  .marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: auto;
+  }
+
+  .marquee-duplicate {
+    display: none;
+  }
+
+  .marquee-mask {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
