@@ -1,57 +1,29 @@
-import { useState, useEffect, useRef, type ReactNode, type ComponentType } from "react";
+import { useState, useEffect, useRef, Fragment, type ReactNode, type ComponentType } from "react";
 import {
   ShoppingCart, MapPin, Building2, CreditCard, Settings,
   ArrowRight, Menu, X, Check, BarChart3, Users, Globe,
   Package, Bell, Code2, Headphones, GraduationCap,
   RefreshCw, DollarSign, Mail,
   TrendingUp, Zap, ChevronRight, Phone, Search,
-  FileText, Activity, Send,
+  FileText, Activity, Send, Loader2, AlertCircle,
 } from "lucide-react";
 import {
   SiJavascript, SiReact, SiTypescript, SiAngular, SiNodedotjs,
   SiMongodb, SiDocker, SiPython, SiDjango,
 } from "react-icons/si";
+import { FaWhatsapp, FaInstagram, FaFacebook } from "react-icons/fa";
+import { useLocale, type Locale } from "../i18n/LocaleProvider";
+import type { Translations } from "../i18n/fr";
 
 // ─────────────────────────────────────────────
-// DATA
+// DATA — structure/couleurs/icônes uniquement (langue-agnostique).
+// Le texte affiché vient de src/i18n/fr.ts / en.ts, fusionné par index/id
+// avec ces tableaux au moment du rendu.
 // ─────────────────────────────────────────────
 
-const NAV_LINKS = [
-  { label: "Accueil", href: "#accueil" },
-  { label: "Solutions", href: "#solutions" },
-  { label: "Services", href: "#services" },
-  { label: "Équipe", href: "#equipe" },
-];
+const NAV_HREFS = ["#accueil", "#solutions", "#services"];
 
-const STATS = [
-  { value: "50+", label: "Entreprises" },
-  { value: "5", label: "Pays" },
-  { value: "5", label: "Plateformes" },
-  { value: "98%", label: "Satisfaction" },
-];
-
-const TRUST_POINTS = [
-  {
-    icon: Code2,
-    title: "Expertise technologique",
-    tagline: "Une maîtrise technique solide, au service de vos ambitions.",
-  },
-  {
-    icon: Zap,
-    title: "Solutions innovantes",
-    tagline: "Des solutions innovantes qui anticipent les besoins de demain.",
-  },
-  {
-    icon: Headphones,
-    title: "Support réactif",
-    tagline: "Un support réactif, présent à chaque étape de votre projet.",
-  },
-  {
-    icon: Globe,
-    title: "Technologies modernes",
-    tagline: "Des technologies modernes, robustes et pensées pour durer.",
-  },
-];
+const TRUST_ICONS = [Code2, Zap, Headphones, Globe];
 
 const DEV_SKILLS = [
   { name: "JavaScript", Icon: SiJavascript, color: "#F7DF1E" },
@@ -65,60 +37,14 @@ const DEV_SKILLS = [
   { name: "Django", Icon: SiDjango, color: "#092E20" },
 ];
 
-const DOMAIN_CARDS = [
-  {
-    icon: BarChart3,
-    title: "Science des données & IA",
-    description:
-      "De l'analyse prédictive aux modèles d'intelligence artificielle sur mesure, nous transformons vos données en décisions.",
-  },
-  {
-    icon: Search,
-    title: "Collecte de données",
-    description:
-      "Des pipelines fiables pour capter, structurer et fiabiliser la donnée, quelle que soit sa source.",
-  },
-];
+const DOMAIN_ICONS = [BarChart3, Search];
 
-const IMPACT_STATS = [
-  { icon: Package, value: 10, suffix: "+", label: "Projets livrés" },
-  { icon: Headphones, value: 7, suffix: "/7 j", label: "Support disponible" },
-  { icon: Zap, value: 5, suffix: "+", label: "Solutions innovantes" },
-  { icon: Settings, value: 3, suffix: "+ ans", label: "Expertise ERP" },
-  { icon: Globe, value: 4, suffix: "", label: "Pays de déploiement" },
-];
-
-const APPROACH_STEPS = [
-  {
-    number: 1,
-    title: "Découverte",
-    description: "Un échange pour cerner vos objectifs, vos contraintes et vos priorités.",
-  },
-  {
-    number: 2,
-    title: "Analyse",
-    description: "Une étude approfondie de vos besoins pour cadrer la solution idéale.",
-  },
-  {
-    number: 3,
-    title: "Conception",
-    description: "La maquette et l'architecture de votre solution prennent forme.",
-  },
-  {
-    number: 4,
-    title: "Développement",
-    description: "Nos équipes construisent votre solution, avec des points d'étape réguliers.",
-  },
-  {
-    number: 5,
-    title: "Déploiement",
-    description: "Votre solution est mise en ligne et vos équipes sont formées.",
-  },
-  {
-    number: 6,
-    title: "Support",
-    description: "Un accompagnement continu pour faire évoluer votre solution sereinement.",
-  },
+const IMPACT_ICONS_VALUES = [
+  { icon: Package, value: 10 },
+  { icon: Headphones, value: 7 },
+  { icon: Zap, value: 5 },
+  { icon: Settings, value: 3 },
+  { icon: Globe, value: 4 },
 ];
 
 // Kept in sync with --primary / --turquoise in src/styles/theme.css — used to
@@ -139,136 +65,31 @@ function mixHex(hexA: string, hexB: string, t: number) {
   return `rgb(${r}, ${g}, ${bl})`;
 }
 
-const PRODUCTS = [
-  {
-    id: "store",
-    name: "KumpaX Store",
-    tagline: "La vente en ligne, enfin simple",
-    description:
-      "Plateforme e-commerce complète permettant de vendre en ligne avec une expérience moderne. Gérez votre catalogue, vos paiements et vos commandes depuis un tableau de bord unifié.",
-    icon: ShoppingCart,
-    color: "#6366F1",
-    features: [
-      "Catalogue produits illimité",
-      "Paiement sécurisé multi-méthodes",
-      "Gestion des commandes en temps réel",
-      "Système de promotions avancé",
-      "Dashboard analytics complet",
-    ],
-    useCase: "Idéal pour les PME, boutiques et marques souhaitant digitaliser leurs ventes.",
-  },
-  {
-    id: "visitapp",
-    name: "VisitApp",
-    tagline: "Vos commerciaux terrain, toujours connectés",
-    description:
-      "Plateforme de suivi commercial B2B permettant le tracking des ventes terrain. Géolocalisation en temps réel, rapports automatisés et statistiques de performance pour maximiser l'efficacité de vos équipes.",
-    icon: MapPin,
-    color: "#10B981",
-    features: [
-      "Géolocalisation en temps réel",
-      "Suivi des commerciaux terrain",
-      "Rapports de visite automatisés",
-      "Statistiques de performance",
-      "Historique complet des visites",
-    ],
-    useCase:
-      "Pour les forces de vente terrain des entreprises B2B cherchant à optimiser leurs opérations commerciales.",
-  },
-  {
-    id: "maximmo",
-    name: "MaxImmo",
-    tagline: "La gestion immobilière modernisée",
-    description:
-      "Solution complète pour agences immobilières. Gérez loyers, contrats, maintenance et documents depuis une interface unique et intuitive pensée pour les professionnels.",
-    icon: Building2,
-    color: "#F59E0B",
-    features: [
-      "Paiement des loyers en ligne",
-      "Gestion des contrats digitaux",
-      "Suivi de la maintenance",
-      "Gestion documentaire centralisée",
-      "Notifications automatiques locataires",
-    ],
-    useCase:
-      "Pour les agences immobilières et gestionnaires de patrimoine souhaitant moderniser leur gestion.",
-  },
-  {
-    id: "kumpacard",
-    name: "KumpaCard",
-    tagline: "Votre identité professionnelle, digitale",
-    description:
-      "Plateforme de cartes de visite digitales. Partagez votre profil professionnel instantanément via QR Code, NFC ou lien. Personnalisez et trackez vos échanges en temps réel.",
-    icon: CreditCard,
-    color: "#3B5BFF",
-    features: [
-      "QR Code personnalisé",
-      "Partage instantané — NFC, lien, QR",
-      "Profils professionnels enrichis",
-      "Analytics de partage et de scan",
-      "Personnalisation complète",
-    ],
-    useCase:
-      "Pour les professionnels, équipes commerciales et entrepreneurs souhaitant moderniser leur réseautage.",
-  },
-];
+// "name" est un nom de marque propre, identique en FR/EN — ne vient pas des
+// fichiers de traduction. tagline/description/features/useCase viennent de
+// t.solutions.products[id].
+const PRODUCTS_BASE = [
+  { id: "store", name: "KumpaX Store", icon: ShoppingCart, color: "#6366F1" },
+  { id: "visitapp", name: "VisitApp", icon: MapPin, color: "#10B981" },
+  { id: "maximmo", name: "MaxImmo", icon: Building2, color: "#F59E0B" },
+  { id: "kumpacard", name: "KumpaCard", icon: CreditCard, color: "#3B5BFF" },
+] as const;
 
-const ODOO_SERVICES = [
-  { icon: Search, label: "Audit" },
-  { icon: Settings, label: "Installation" },
-  { icon: Code2, label: "Personnalisation" },
-  { icon: Zap, label: "Développement" },
-  { icon: RefreshCw, label: "Migration" },
-  { icon: GraduationCap, label: "Formation" },
-  { icon: Headphones, label: "Support" },
-  { icon: Globe, label: "Déploiement" },
-];
+const ODOO_SERVICE_ICONS = [Search, Settings, Code2, Zap, RefreshCw, GraduationCap, Headphones, Globe];
 
-const ODOO_MODULES = [
-  { icon: Users, name: "CRM" },
-  { icon: TrendingUp, name: "Ventes" },
-  { icon: DollarSign, name: "Comptabilité" },
-  { icon: Package, name: "Stock" },
-  { icon: ShoppingCart, name: "Achats" },
-  { icon: Users, name: "RH" },
-  { icon: BarChart3, name: "Projets" },
-  { icon: Globe, name: "E-commerce" },
-  { icon: FileText, name: "Facturation" },
-  { icon: Settings, name: "Fabrication" },
-  { icon: Bell, name: "Marketing" },
-  { icon: Activity, name: "Helpdesk" },
-];
+const ODOO_MODULE_ICONS = [Users, TrendingUp, DollarSign, Package, ShoppingCart, Users, BarChart3, Globe, FileText, Settings, Bell, Activity];
 
-const TEAM = [
-  {
-    name: "Alexis Kumba",
-    role: "CEO & Co-fondateur",
-    bio: "Entrepreneur passionné par la transformation digitale en Afrique. 8 ans d'expérience en développement de produits tech.",
-    initials: "AK",
-    color: "#1234B0",
-  },
-  {
-    name: "Marie Essomba",
-    role: "CTO & Architecte Systèmes",
-    bio: "Ingénieure logicielle spécialisée en architecture cloud. Expérience dans de grandes entreprises tech internationales.",
-    initials: "ME",
-    color: "#10B981",
-  },
-  {
-    name: "Jean-Pierre Ngono",
-    role: "Lead Product Designer",
-    bio: "Designer UX/UI expert en expériences digitales. Approche centrée sur l'utilisateur africain et ses usages réels.",
-    initials: "JN",
-    color: "#F59E0B",
-  },
-  {
-    name: "Sandra Mballa",
-    role: "Head of Sales & Partnerships",
-    bio: "Spécialiste en développement commercial B2B et partenariats stratégiques en Afrique centrale et de l'ouest.",
-    initials: "SM",
-    color: "#6366F1",
-  },
-];
+// Style de chaque couture (langue-agnostique — le texte vient de t.seams[i]).
+// Inclinaison alternée, fonds alternés anthracite/primary/turquoise/anthracite
+// — voir docs/HISTORIQUE.md pour la validation visuelle de ces valeurs sur la
+// maquette (piste "bandeau oblique 3D"). Pas de couture avant Contact (retirée
+// le 2026-08-19, voir docs/HISTORIQUE.md).
+const SEAM_STYLES = [
+  { angle: -2.4, background: "#080C1E", textColor: "rgba(255,255,255,.65)", diamondColor: "#22D3EE", durationClass: "seam-1-marquee-track" },
+  { angle: 2.4, background: "#1234B0", textColor: "rgba(255,255,255,.8)", diamondColor: "#22D3EE", durationClass: "seam-2-marquee-track" },
+  { angle: -2.4, background: "#22D3EE", textColor: "#080C1E", diamondColor: "rgba(8,12,30,.4)", durationClass: "seam-3-marquee-track" },
+  { angle: 1.8, background: "#080C1E", textColor: "rgba(255,255,255,.65)", diamondColor: "#22D3EE", durationClass: "seam-4-marquee-track" },
+] as const;
 
 // ─────────────────────────────────────────────
 // LOGO
@@ -276,19 +97,57 @@ const TEAM = [
 
 function Logo({ light = false }: { light?: boolean }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <div
-        className="w-8 h-8 rounded-lg flex-shrink-0 flex items-center justify-center font-black text-white text-[11px] tracking-tighter select-none"
-        style={{ background: "linear-gradient(135deg, #1234B0 0%, #3B5BFF 100%)" }}
-      >
-        KX
-      </div>
+    <div className="flex items-center gap-1">
+      <img
+        src={light ? "/kumpax-logo-blue.png" : "/kumpax-logo.png"}
+        alt="KumpaX"
+        className={`flex-shrink-0 object-contain ${light ? "h-14 w-auto" : "h-11 w-auto"}`}
+      />
       <span
-        className={`text-[1.05rem] font-bold tracking-tight leading-none ${light ? "text-white" : "text-[#080C1E]"}`}
-        style={{ fontFamily: "'Outfit', sans-serif" }}
+        className={`text-[1.3rem] font-black tracking-tight leading-none ${light ? "text-white" : "text-foreground"}`}
+        style={{ fontFamily: "var(--font-title)" }}
       >
-        Kumpa<span style={{ color: light ? "#93A8FF" : "#1234B0" }}>X</span>
+        Kumpa<span style={{ color: light ? "#93A8FF" : "var(--primary)" }}>X</span>
       </span>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// SÉLECTEUR DE LANGUE — segmenté FR|EN
+// ─────────────────────────────────────────────
+
+function LangSwitch({
+  locale,
+  setLocale,
+  t,
+  className = "",
+}: {
+  locale: Locale;
+  setLocale: (locale: Locale) => void;
+  t: Translations["langSwitcher"];
+  className?: string;
+}) {
+  const options: Locale[] = ["fr", "en"];
+  return (
+    <div
+      role="group"
+      aria-label={t.ariaLabel}
+      className={`inline-flex items-center rounded-lg bg-gray-100 p-1 text-sm font-semibold ${className}`}
+    >
+      {options.map((l) => (
+        <button
+          key={l}
+          type="button"
+          onClick={() => setLocale(l)}
+          aria-pressed={locale === l}
+          className={`px-3 py-1.5 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.98] ${
+            locale === l ? "bg-white text-foreground shadow-sm" : "text-foreground/50 hover:text-foreground"
+          }`}
+        >
+          {t[l]}
+        </button>
+      ))}
     </div>
   );
 }
@@ -320,10 +179,10 @@ function BrowserFrame({ url, children, height = 300 }: { url: string; children: 
 }
 
 // ─────────────────────────────────────────────
-// PRODUCT MOCK UIs
+// PRODUCT MOCK UIs — reçoivent leur tranche de traduction en prop
 // ─────────────────────────────────────────────
 
-function StoreMockUI() {
+function StoreMockUI({ t }: { t: Translations["solutions"]["mockUi"]["store"] }) {
   return (
     <BrowserFrame url="store.kumpax.com" height={308}>
       <div className="flex h-full text-xs">
@@ -332,7 +191,7 @@ function StoreMockUI() {
             <div className="w-5 h-5 rounded bg-[#1234B0] flex items-center justify-center text-white text-[7px] font-black flex-shrink-0">KX</div>
             <span className="text-white text-[10px] font-semibold">Store</span>
           </div>
-          {["Dashboard", "Produits", "Commandes", "Clients", "Promotions", "Rapports"].map((item, i) => (
+          {t.nav.map((item, i) => (
             <div key={item} className={`px-2.5 py-1.5 rounded text-[10px] flex items-center gap-2 ${i === 0 ? "bg-[#1234B0] text-white" : "text-white/40"}`}>
               <div className={`w-1 h-1 rounded-full flex-shrink-0 ${i === 0 ? "bg-white" : "bg-white/20"}`} />
               {item}
@@ -340,13 +199,9 @@ function StoreMockUI() {
           ))}
         </div>
         <div className="flex-1 p-3 overflow-hidden bg-[#0F1117]">
-          <div className="text-white/80 font-semibold text-[11px] mb-2.5">Vue d'ensemble</div>
+          <div className="text-white/80 font-semibold text-[11px] mb-2.5">{t.overview}</div>
           <div className="grid grid-cols-3 gap-2 mb-2.5">
-            {[
-              { label: "Revenus", value: "2.4M FCFA", change: "+12%" },
-              { label: "Commandes", value: "347", change: "+8%" },
-              { label: "Produits", value: "128", change: "+3" },
-            ].map((s) => (
+            {t.stats.map((s) => (
               <div key={s.label} className="bg-[#1C2035] rounded-lg p-2">
                 <div className="text-white/30 text-[8px] uppercase tracking-wider">{s.label}</div>
                 <div className="text-white text-[12px] font-bold mt-0.5">{s.value}</div>
@@ -356,8 +211,8 @@ function StoreMockUI() {
           </div>
           <div className="bg-[#1C2035] rounded-lg p-2.5 mb-2.5">
             <div className="flex justify-between mb-1.5">
-              <span className="text-white/50 text-[9px]">Ventes mensuelles</span>
-              <span className="text-white/20 text-[8px]">6 derniers mois</span>
+              <span className="text-white/50 text-[9px]">{t.salesTitle}</span>
+              <span className="text-white/20 text-[8px]">{t.salesRange}</span>
             </div>
             <svg width="100%" height="48" viewBox="0 0 200 48" preserveAspectRatio="none">
               <defs>
@@ -371,16 +226,13 @@ function StoreMockUI() {
             </svg>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
-            {[
-              { name: "Chemise Premium", price: "12 500 FCFA", sold: 89 },
-              { name: "Pantalon Slim", price: "18 000 FCFA", sold: 54 },
-            ].map((p) => (
+            {t.products.map((p) => (
               <div key={p.name} className="bg-[#1C2035] rounded-lg p-2 flex items-center gap-2">
                 <div className="w-7 h-7 rounded bg-[#1234B0]/40 flex-shrink-0" />
                 <div className="min-w-0">
                   <div className="text-white/80 text-[9px] font-medium truncate">{p.name}</div>
                   <div className="text-[#3B5BFF] text-[8px]">{p.price}</div>
-                  <div className="text-white/30 text-[8px]">{p.sold} vendus</div>
+                  <div className="text-white/30 text-[8px]">{p.sold}</div>
                 </div>
               </div>
             ))}
@@ -391,7 +243,17 @@ function StoreMockUI() {
   );
 }
 
-function VisitAppMockUI() {
+function VisitAppMockUI({ t }: { t: Translations["solutions"]["mockUi"]["visitapp"] }) {
+  const reps = [
+    { init: "MT", color: "#10B981", name: t.repNames[0], status: t.repsStatus[0] },
+    { init: "SA", color: "#1234B0", name: t.repNames[1], status: t.repsStatus[1] },
+    { init: "PF", color: "#F59E0B", name: t.repNames[2], status: t.repsStatus[2] },
+  ];
+  const pins = [
+    { x: 28, y: 36, ...reps[0] },
+    { x: 57, y: 60, ...reps[1] },
+    { x: 43, y: 78, ...reps[2] },
+  ];
   return (
     <div className="rounded-xl overflow-hidden border border-black/10 shadow-2xl bg-white text-xs select-none">
       <div className="bg-[#0D1117] px-4 py-2.5 flex items-center gap-3">
@@ -400,7 +262,7 @@ function VisitAppMockUI() {
           <div className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
           <div className="w-2.5 h-2.5 rounded-full bg-[#28C840]" />
         </div>
-        <span className="text-white/50 text-[9px]">VisitApp — Suivi Terrain</span>
+        <span className="text-white/50 text-[9px]">{t.title}</span>
       </div>
       <div className="flex" style={{ height: 308 }}>
         <div className="flex-1 relative bg-[#EBF0F7] overflow-hidden">
@@ -410,11 +272,7 @@ function VisitAppMockUI() {
             <path d="M0 215 Q65 190 130 160 Q200 130 260 90" stroke="#C2D0E4" strokeWidth="5" fill="none" />
             <path d="M85 0 Q95 85 130 160 Q165 235 155 308" stroke="#D0DCED" strokeWidth="4" fill="none" />
           </svg>
-          {[
-            { x: 28, y: 36, init: "MT", color: "#10B981", name: "M. Tchoua" },
-            { x: 57, y: 60, init: "SA", color: "#1234B0", name: "S. Abena" },
-            { x: 43, y: 78, init: "PF", color: "#F59E0B", name: "P. Fouda" },
-          ].map((pin) => (
+          {pins.map((pin) => (
             <div key={pin.name} className="absolute flex flex-col items-center" style={{ left: `${pin.x}%`, top: `${pin.y}%`, transform: "translate(-50%, -50%)" }}>
               <div className="w-7 h-7 rounded-full border-2 border-white shadow-md flex items-center justify-center text-[7px] font-bold text-white" style={{ background: pin.color }}>
                 {pin.init}
@@ -427,9 +285,9 @@ function VisitAppMockUI() {
         </div>
         <div className="w-44 bg-white border-l border-gray-100 p-3 flex flex-col gap-3 flex-shrink-0">
           <div>
-            <div className="text-gray-400 text-[8px] uppercase tracking-wider mb-2 font-medium">Aujourd'hui</div>
+            <div className="text-gray-400 text-[8px] uppercase tracking-wider mb-2 font-medium">{t.today}</div>
             <div className="grid grid-cols-2 gap-1.5">
-              {[{ label: "Visites", value: "12" }, { label: "Km", value: "87" }, { label: "Prospects", value: "5" }, { label: "Contrats", value: "2" }].map((s) => (
+              {t.todayStats.map((s) => (
                 <div key={s.label} className="bg-gray-50 rounded-lg p-2">
                   <div className="text-gray-400 text-[7px] uppercase">{s.label}</div>
                   <div className="text-gray-900 text-[13px] font-bold">{s.value}</div>
@@ -438,11 +296,11 @@ function VisitAppMockUI() {
             </div>
           </div>
           <div>
-            <div className="text-gray-400 text-[8px] uppercase tracking-wider mb-2 font-medium">Commerciaux</div>
+            <div className="text-gray-400 text-[8px] uppercase tracking-wider mb-2 font-medium">{t.repsTitle}</div>
             <div className="space-y-2">
-              {[{ name: "M. Tchoua", status: "En visite", dot: "#10B981" }, { name: "S. Abena", status: "En déplacement", dot: "#1234B0" }, { name: "P. Fouda", status: "Pause", dot: "#F59E0B" }].map((c) => (
+              {reps.map((c) => (
                 <div key={c.name} className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: c.dot }} />
+                  <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: c.color }} />
                   <div>
                     <div className="text-gray-800 text-[9px] font-medium">{c.name}</div>
                     <div className="text-gray-400 text-[8px]">{c.status}</div>
@@ -452,13 +310,13 @@ function VisitAppMockUI() {
             </div>
           </div>
           <div className="bg-gray-50 rounded-xl p-2.5 mt-auto">
-            <div className="text-gray-400 text-[8px] mb-1.5 uppercase tracking-wider font-medium">Objectif mois</div>
+            <div className="text-gray-400 text-[8px] mb-1.5 uppercase tracking-wider font-medium">{t.goalTitle}</div>
             <div className="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
               <div className="h-full rounded-full bg-[#10B981]" style={{ width: "68%" }} />
             </div>
             <div className="flex justify-between mt-1">
               <span className="text-gray-400 text-[8px]">68%</span>
-              <span className="text-gray-600 text-[8px] font-medium">34 / 50</span>
+              <span className="text-gray-600 text-[8px] font-medium">{t.goalCount}</span>
             </div>
           </div>
         </div>
@@ -467,7 +325,13 @@ function VisitAppMockUI() {
   );
 }
 
-function MaxImmoMockUI() {
+function MaxImmoMockUI({ t }: { t: Translations["solutions"]["mockUi"]["maximmo"] }) {
+  const statusColors: Record<string, string> = {
+    paid: "bg-emerald-50 text-emerald-700",
+    pending: "bg-amber-50 text-amber-700",
+    late: "bg-red-50 text-red-700",
+  };
+  const statColors = ["#F59E0B", "#10B981", "#EF4444", "#1234B0"];
   return (
     <div className="rounded-xl overflow-hidden border border-black/10 shadow-2xl bg-white text-xs select-none">
       <div className="bg-[#0D1117] px-4 py-2.5 flex items-center gap-3">
@@ -476,18 +340,13 @@ function MaxImmoMockUI() {
           <div className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
           <div className="w-2.5 h-2.5 rounded-full bg-[#28C840]" />
         </div>
-        <span className="text-white/50 text-[9px]">MaxImmo — Gestion Immobilière</span>
+        <span className="text-white/50 text-[9px]">{t.title}</span>
       </div>
       <div style={{ height: 308 }} className="overflow-hidden">
         <div className="grid grid-cols-4 border-b border-gray-100">
-          {[
-            { label: "Biens", value: "48", color: "#F59E0B" },
-            { label: "Loyers perçus", value: "87%", color: "#10B981" },
-            { label: "Maintenance", value: "3", color: "#EF4444" },
-            { label: "Contrats actifs", value: "41", color: "#1234B0" },
-          ].map((s, i) => (
+          {t.stats.map((s, i) => (
             <div key={s.label} className={`p-3 text-center ${i < 3 ? "border-r border-gray-100" : ""}`}>
-              <div className="font-bold text-base" style={{ color: s.color }}>{s.value}</div>
+              <div className="font-bold text-base" style={{ color: statColors[i] }}>{s.value}</div>
               <div className="text-gray-400 text-[8px] uppercase tracking-wide mt-0.5">{s.label}</div>
             </div>
           ))}
@@ -495,25 +354,20 @@ function MaxImmoMockUI() {
         <table className="w-full text-left">
           <thead>
             <tr className="bg-gray-50 border-b border-gray-100">
-              {["Bien", "Locataire", "Loyer", "Statut"].map((h) => (
+              {t.tableHeaders.map((h) => (
                 <th key={h} className="px-3 py-2 text-[8px] uppercase text-gray-400 font-medium">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {[
-              { bien: "Apt. Bastos 3P", tenant: "P. Mbongo", loyer: "250K FCFA", st: "paid" },
-              { bien: "Villa Omnisport", tenant: "J. Ateba", loyer: "450K FCFA", st: "paid" },
-              { bien: "Studio Nlongkak", tenant: "A. Nkeng", loyer: "80K FCFA", st: "pending" },
-              { bien: "Apt. Akwa 2P", tenant: "R. Diboti", loyer: "180K FCFA", st: "late" },
-            ].map((row) => (
+            {t.rows.map((row) => (
               <tr key={row.bien} className="border-b border-gray-50 hover:bg-gray-50/60 transition-colors">
                 <td className="px-3 py-2.5 text-[9px] text-gray-800 font-medium">{row.bien}</td>
                 <td className="px-3 py-2.5 text-[9px] text-gray-500">{row.tenant}</td>
                 <td className="px-3 py-2.5 text-[9px] text-gray-800 font-mono">{row.loyer}</td>
                 <td className="px-3 py-2.5">
-                  <span className={`px-1.5 py-0.5 rounded text-[7px] font-semibold ${row.st === "paid" ? "bg-emerald-50 text-emerald-700" : row.st === "pending" ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-700"}`}>
-                    {row.st === "paid" ? "Payé" : row.st === "pending" ? "En attente" : "Retard"}
+                  <span className={`px-1.5 py-0.5 rounded text-[7px] font-semibold ${statusColors[row.status]}`}>
+                    {t.statusLabels[row.status]}
                   </span>
                 </td>
               </tr>
@@ -525,7 +379,8 @@ function MaxImmoMockUI() {
   );
 }
 
-function KumpaCardMockUI() {
+function KumpaCardMockUI({ t }: { t: Translations["solutions"]["mockUi"]["kumpacard"] }) {
+  const contactIcons = [Mail, Phone, Globe];
   return (
     <div className="rounded-xl overflow-hidden border border-black/10 shadow-2xl bg-[#F0F3FA] text-xs select-none">
       <div className="bg-[#0D1117] px-4 py-2.5 flex items-center gap-3">
@@ -534,7 +389,7 @@ function KumpaCardMockUI() {
           <div className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
           <div className="w-2.5 h-2.5 rounded-full bg-[#28C840]" />
         </div>
-        <span className="text-white/50 text-[9px]">KumpaCard — Profil Professionnel</span>
+        <span className="text-white/50 text-[9px]">{t.title}</span>
       </div>
       <div className="flex gap-5 p-5" style={{ height: 308 }}>
         <div className="flex-1 flex items-center justify-center">
@@ -545,26 +400,24 @@ function KumpaCardMockUI() {
               <div className="w-10 h-10 rounded-xl bg-white/20 mb-3 flex items-center justify-center">
                 <span className="text-white text-xs font-black">AK</span>
               </div>
-              <div className="text-white font-bold text-sm">Alexis Kumba</div>
-              <div className="text-white/60 text-[10px] mt-0.5">CEO — KumpaX</div>
+              <div className="text-white font-bold text-sm">{t.name}</div>
+              <div className="text-white/60 text-[10px] mt-0.5">{t.role}</div>
               <div className="mt-3.5 space-y-1.5">
-                {[
-                  { Icon: Mail, text: "alexis@kumpax.com" },
-                  // TODO: remplacer par le vrai numéro de téléphone KumpaX avant mise en production
-                  { Icon: Phone, text: "+237 6XX XXX XXX" },
-                  { Icon: Globe, text: "kumpax.com" },
-                ].map(({ Icon, text }) => (
-                  <div key={text} className="text-white/50 text-[9px] flex items-center gap-1.5">
-                    <Icon className="w-2.5 h-2.5 flex-shrink-0" />{text}
-                  </div>
-                ))}
+                {t.contacts.map((text, i) => {
+                  const Icon = contactIcons[i];
+                  return (
+                    <div key={text} className="text-white/50 text-[9px] flex items-center gap-1.5">
+                      <Icon className="w-2.5 h-2.5 flex-shrink-0" />{text}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
         </div>
         <div className="w-36 flex flex-col gap-3 flex-shrink-0">
           <div className="bg-white rounded-xl p-3 flex flex-col items-center shadow-sm">
-            <div className="text-gray-400 text-[8px] uppercase tracking-wider mb-2 font-medium">QR Code</div>
+            <div className="text-gray-400 text-[8px] uppercase tracking-wider mb-2 font-medium">{t.qr}</div>
             <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
               <rect width="64" height="64" rx="4" fill="white" />
               <rect x="3" y="3" width="18" height="18" rx="2" fill="#080C1E" />
@@ -587,19 +440,19 @@ function KumpaCardMockUI() {
                 <rect key={`b${i}`} x={x} y={i % 2 === 0 ? 28 : 32} width="3" height="3" fill="#080C1E" />
               ))}
             </svg>
-            <div className="text-[#3B5BFF] text-[8px] mt-2 font-semibold">Partager</div>
+            <div className="text-[#3B5BFF] text-[8px] mt-2 font-semibold">{t.share}</div>
           </div>
           <div className="bg-white rounded-xl p-3 shadow-sm flex-1">
-            <div className="text-gray-400 text-[8px] uppercase tracking-wider mb-3 font-medium">Analytics</div>
+            <div className="text-gray-400 text-[8px] uppercase tracking-wider mb-3 font-medium">{t.analyticsTitle}</div>
             <div className="space-y-2.5">
-              {[{ label: "Scans", value: "243", pct: 80 }, { label: "Vues", value: "891", pct: 95 }, { label: "Contacts", value: "67", pct: 40 }].map((s) => (
+              {t.analytics.map((s, i) => (
                 <div key={s.label}>
                   <div className="flex justify-between mb-1">
                     <span className="text-gray-500 text-[9px]">{s.label}</span>
                     <span className="text-gray-900 text-[10px] font-bold">{s.value}</span>
                   </div>
                   <div className="w-full h-1 bg-gray-100 rounded-full overflow-hidden">
-                    <div className="h-full rounded-full bg-[#3B5BFF]" style={{ width: `${s.pct}%` }} />
+                    <div className="h-full rounded-full bg-[#3B5BFF]" style={{ width: `${[80, 95, 40][i]}%` }} />
                   </div>
                 </div>
               ))}
@@ -635,17 +488,17 @@ function AfricaBackdrop() {
   );
 }
 
-function AfricaMapVisual() {
-  // HQ = Dakar (Sénégal).
+function AfricaMapVisual({ t }: { t: Translations["hero"]["map"] }) {
+  // HQ = Sénégal (siège à Dakar).
   const kx = 50;
   const ky = 60;
 
   // `delay` staggers the traveling-signal animation so it reads as radiating
-  // outward from Dakar — roughly proportional to distance from the HQ node.
+  // outward from the HQ node — roughly proportional to distance from it.
   const cities = [
-    { x: 35, y: 95,  name: "Banjul-Serrekunda", side: "left",  delay: 0    },
-    { x: 42, y: 122, name: "Conakry",           side: "left",  delay: 0.35 },
-    { x: 95, y: 190, name: "Kinshasa",          side: "right", delay: 0.7  },
+    { x: 35, y: 95,  name: t.cities[0], side: "left",  delay: 0    },
+    { x: 42, y: 122, name: t.cities[1], side: "left",  delay: 0.35 },
+    { x: 95, y: 190, name: t.cities[2], side: "right", delay: 0.7  },
   ];
 
   return (
@@ -664,7 +517,7 @@ function AfricaMapVisual() {
         viewBox="0 0 210 260"
         className="absolute inset-0 w-full h-full"
         style={{ maxHeight: 520 }}
-        aria-label="Carte de présence KumpaX en Afrique"
+        aria-label={t.alt}
       >
         <defs>
           <radialGradient id="kxGlow" cx="38%" cy="57%" r="45%">
@@ -686,7 +539,7 @@ function AfricaMapVisual() {
           strokeLinejoin="round"
         />
 
-        {/* Connection lines from Dakar — the dash pattern travels outward on a
+        {/* Connection lines from the HQ — the dash pattern travels outward on a
             loop, standing in for live signal/traffic instead of a static line. */}
         {cities.map((c, i) => (
           <line
@@ -728,7 +581,7 @@ function AfricaMapVisual() {
           </g>
         ))}
 
-        {/* KumpaX HQ — Dakar */}
+        {/* KumpaX HQ — Sénégal */}
         <circle className="map-ping" cx={kx} cy={ky} r="2" fill="none" stroke="#1234B0" strokeWidth="1" />
         <circle cx={kx} cy={ky} r="18" fill="#1234B0" fillOpacity="0.07" />
         <circle cx={kx} cy={ky} r="10" fill="#1234B0" fillOpacity="0.13" />
@@ -736,20 +589,20 @@ function AfricaMapVisual() {
         <circle cx={kx} cy={ky} r="2"  fill="white" />
 
         {/* Label chip — placed above the dot (HQ sits near the top-left of the canvas) */}
-        <rect x="22" y="20" width="56" height="14" rx="3.5" fill="white" fillOpacity="0.92" />
-        <text x="50" y="30.5" fontSize="6.8" fill="#1234B0" textAnchor="middle" fontFamily="Inter,sans-serif" fontWeight="600">
-          KumpaX · Dakar
+        <rect x="22" y="20" width="62" height="14" rx="3.5" fill="white" fillOpacity="0.92" />
+        <text x="53" y="30.5" fontSize="6.8" fill="#1234B0" textAnchor="middle" fontFamily="Inter,sans-serif" fontWeight="600">
+          {t.hqLabel}
         </text>
       </svg>
 
       {/* Floating stat cards */}
       <div className="absolute top-6 right-6 bg-white rounded-xl px-3.5 py-2.5 shadow-lg border border-gray-100 pointer-events-none">
-        <div className="text-[9px] text-gray-400 uppercase tracking-wider mb-0.5">Présence</div>
-        <div className="text-lg font-bold text-[#080C1E]" style={{ fontFamily: "'Outfit',sans-serif" }}>4 pays</div>
+        <div className="text-[9px] text-gray-400 uppercase tracking-wider mb-0.5">{t.presenceLabel}</div>
+        <div className="text-lg font-bold text-[#080C1E]" style={{ fontFamily: "var(--font-ui)" }}>{t.presenceValue}</div>
       </div>
       <div className="absolute bottom-16 left-6 bg-white rounded-xl px-3.5 py-2.5 shadow-lg border border-gray-100 pointer-events-none">
-        <div className="text-[9px] text-gray-400 uppercase tracking-wider mb-0.5">Entreprises</div>
-        <div className="text-lg font-bold text-[#1234B0]" style={{ fontFamily: "'Outfit',sans-serif" }}>50+</div>
+        <div className="text-[9px] text-gray-400 uppercase tracking-wider mb-0.5">{t.companiesLabel}</div>
+        <div className="text-lg font-bold text-[#1234B0]" style={{ fontFamily: "var(--font-ui)" }}>{t.companiesValue}</div>
       </div>
     </div>
   );
@@ -866,7 +719,7 @@ function AnimatedStat({
       </div>
       <div
         className="text-4xl md:text-5xl font-bold text-primary-foreground tabular-nums"
-        style={{ fontFamily: "'Outfit', sans-serif" }}
+        style={{ fontFamily: "var(--font-ui)" }}
       >
         {display}
         {suffix}
@@ -877,14 +730,104 @@ function AnimatedStat({
 }
 
 // ─────────────────────────────────────────────
+// SEAM BANNER
+// Oblique typographic divider between two stacked segments — a full-width
+// band, rotated a few degrees, with a very slow (~150-190s desktop, ~120s
+// mobile — see .seam-marquee-track in tailwind.css) marquee announcing the
+// segment coming up next. A second, lighter band sits offset behind it for
+// a stacked-material feel rather than a flat tilted rectangle. Purely
+// decorative (the same content is reachable via normal page flow / nav), so
+// hidden from the accessibility tree.
+// ─────────────────────────────────────────────
+
+function SeamBanner({
+  style,
+  keywords,
+  heightPx = 134,
+  glueBottomColor,
+}: {
+  style: (typeof SEAM_STYLES)[number];
+  keywords: readonly string[];
+  /** Container height — the ribbon/echo keep their own fixed offsets from the
+   * top, so shrinking this trims trailing space at the *bottom* only,
+   * pulling the following section up flush against the banner. */
+  heightPx?: number;
+  /**
+   * A rotated band doesn't sit at a uniform height across its width — one
+   * side lifts, the other dips (roughly ± halfWidth·sin(angle) px). At the
+   * lifted side it can fall short of the container's bottom edge, exposing
+   * a sliver of page background before the next section starts, even
+   * though the container itself is flush (0px layout gap). Passing the
+   * next section's own background here paints a flat (unrotated) safety
+   * fill behind the ribbon so any such sliver is invisible — matches the
+   * colour it would be covering anyway, regardless of viewport width.
+   */
+  glueBottomColor?: string;
+}) {
+  const items: string[] = [];
+  for (let rep = 0; rep < 6; rep++) {
+    keywords.forEach((k) => {
+      items.push(k);
+      items.push("◆");
+    });
+  }
+
+  const phrase = (hidden: boolean) => (
+    <div
+      className={`flex items-center gap-[34px] pr-[34px] whitespace-nowrap font-semibold text-[15px] tracking-[0.16em] uppercase ${hidden ? "seam-marquee-duplicate" : ""}`}
+      style={{ fontFamily: "var(--font-ui)" }}
+      aria-hidden={hidden || undefined}
+    >
+      {items.map((item, idx) =>
+        item === "◆" ? (
+          <span key={idx} style={{ color: style.diamondColor }}>◆</span>
+        ) : (
+          <span key={idx} style={{ color: style.textColor }}>{item}</span>
+        )
+      )}
+    </div>
+  );
+
+  return (
+    <div className="relative overflow-hidden" style={{ height: heightPx }} aria-hidden="true">
+      {glueBottomColor && (
+        <div className="absolute inset-x-0 bottom-0" style={{ height: 60, background: glueBottomColor }} />
+      )}
+      {/* Echo layer — a second, lighter band offset behind the main one */}
+      <div
+        className="absolute left-[-3%] right-[-3%]"
+        style={{ top: 70, height: 26, background: "#B9C0D6", transform: `rotate(${style.angle}deg)` }}
+      />
+      <div
+        className="absolute left-[-3%] right-[-3%] overflow-hidden py-4"
+        style={{
+          top: 32,
+          background: style.background,
+          transform: `rotate(${style.angle}deg)`,
+          boxShadow: "0 18px 34px -20px rgba(8,12,30,.5)",
+        }}
+      >
+        <div className={`flex w-max items-center seam-marquee-track ${style.durationClass}`}>
+          {phrase(false)}
+          {phrase(true)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
 // MAIN APP
 // ─────────────────────────────────────────────
 
 export default function App() {
+  const { locale, setLocale, t } = useLocale();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [form, setForm] = useState({ nom: "", entreprise: "", email: "", telephone: "", sujet: "", message: "" });
+  const [form, setForm] = useState({ nom: "", entreprise: "", email: "", telephone: "", sujet: "", message: "", website: "" });
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 60);
@@ -892,60 +835,84 @@ export default function App() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitError(null);
+    setSending(true);
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        setSubmitError(data?.error || t.contact.form.errorGeneric);
+        return;
+      }
+      setSubmitted(true);
+    } catch {
+      setSubmitError(t.contact.form.errorNetwork);
+    } finally {
+      setSending(false);
+    }
   };
 
+  const products = PRODUCTS_BASE.map((p) => ({ ...p, ...t.solutions.products[p.id] }));
+
   const mockUIs = [
-    <StoreMockUI key="store" />,
-    <VisitAppMockUI key="visit" />,
-    <MaxImmoMockUI key="immo" />,
-    <KumpaCardMockUI key="card" />,
+    <StoreMockUI key="store" t={t.solutions.mockUi.store} />,
+    <VisitAppMockUI key="visit" t={t.solutions.mockUi.visitapp} />,
+    <MaxImmoMockUI key="immo" t={t.solutions.mockUi.maximmo} />,
+    <KumpaCardMockUI key="card" t={t.solutions.mockUi.kumpacard} />,
   ];
 
   return (
-    <div className="min-h-screen overflow-x-hidden" style={{ background: "#F7F8FC", fontFamily: "'Inter', sans-serif" }}>
+    <div className="min-h-screen overflow-x-hidden bg-background">
 
       {/* ── NAVBAR ── */}
       <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? "bg-white/95 backdrop-blur-md border-b border-black/[0.06] shadow-sm" : "bg-white border-b border-black/[0.06]"}`}>
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 flex items-center justify-between h-16">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 flex items-center justify-between h-20">
           <Logo />
           <div className="hidden md:flex items-center gap-8">
-            {NAV_LINKS.map((link) => (
-              <a key={link.label} href={link.href} className="text-sm font-medium text-[#080C1E]/55 hover:text-[#080C1E] transition-colors">
-                {link.label}
+            {NAV_HREFS.map((href, i) => (
+              <a key={href} href={href} className="text-sm font-medium text-foreground/55 hover:text-foreground transition-colors">
+                {t.nav.links[i]}
               </a>
             ))}
           </div>
           <div className="hidden md:flex items-center gap-3">
-            <button className="text-sm font-medium px-4 py-2 rounded-lg text-[#080C1E] hover:bg-gray-100 transition-colors">
-              Se connecter
+            <LangSwitch locale={locale} setLocale={setLocale} t={t.langSwitcher} />
+            <button className="text-sm font-medium px-4 py-2 rounded-lg text-foreground hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none transition-colors">
+              {t.nav.login}
             </button>
-            <a href="#contact" className="text-sm font-semibold px-5 py-2.5 rounded-xl bg-[#1234B0] text-white hover:bg-[#0F2A90] transition-colors">
-              Nous contacter
+            <a href="#contact" className="text-sm font-semibold px-5 py-2.5 rounded-xl bg-primary text-white hover:bg-[#0F2A90] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.98] transition-colors">
+              {t.nav.contact}
             </a>
           </div>
-          <button className="md:hidden p-2 rounded-lg text-[#080C1E]" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">
+          <button className="md:hidden p-2 rounded-lg text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none" onClick={() => setMenuOpen(!menuOpen)} aria-label={t.nav.menuToggle}>
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
         {menuOpen && (
           <div className="md:hidden bg-white border-t border-black/10 px-6 py-4 space-y-1">
-            {NAV_LINKS.map((link) => (
-              <a key={link.label} href={link.href} className="block text-sm text-[#080C1E]/70 hover:text-[#080C1E] font-medium py-2.5 transition-colors" onClick={() => setMenuOpen(false)}>
-                {link.label}
+            {NAV_HREFS.map((href, i) => (
+              <a key={href} href={href} className="block text-sm text-foreground/70 hover:text-foreground font-medium py-2.5 transition-colors" onClick={() => setMenuOpen(false)}>
+                {t.nav.links[i]}
               </a>
             ))}
-            <a href="#contact" className="block w-full mt-2 text-sm font-semibold px-4 py-3 rounded-xl bg-[#1234B0] text-white text-center">
-              Nous contacter
+            <div className="pt-2">
+              <LangSwitch locale={locale} setLocale={setLocale} t={t.langSwitcher} />
+            </div>
+            <a href="#contact" className="block w-full mt-2 text-sm font-semibold px-4 py-3 rounded-xl bg-primary text-white text-center">
+              {t.nav.contact}
             </a>
           </div>
         )}
       </nav>
 
       {/* ── HERO ── Clean, professional B2B split layout ── */}
-      <section id="accueil" className="relative pt-16 bg-white overflow-hidden">
+      <section id="accueil" className="relative pt-20 bg-white overflow-hidden">
         <AfricaBackdrop />
 
         <div className="relative max-w-7xl mx-auto px-6 lg:px-10 flex flex-col lg:flex-row items-stretch min-h-[88vh]">
@@ -955,50 +922,47 @@ export default function App() {
 
             {/* Eyebrow */}
             <div className="flex items-center gap-3 mb-7">
-              <div className="h-px w-8 bg-[#1234B0]" />
-              <span className="text-[#1234B0] text-xs font-semibold uppercase tracking-[0.14em]">
-                Solutions Digitales pour Entreprises
+              <div className="h-px w-8 bg-primary" />
+              <span className="text-primary text-xs font-semibold uppercase tracking-[0.14em]">
+                {t.hero.eyebrow}
               </span>
             </div>
 
             {/* Headline */}
             <h1
-              className="text-4xl sm:text-5xl font-bold text-[#080C1E] leading-[1.1] tracking-tight mb-6"
-              style={{ fontFamily: "'Outfit', sans-serif" }}
+              className="text-5xl sm:text-6xl font-black text-foreground leading-[1.1] tracking-tight mb-6"
             >
-              Des plateformes digitales pour les entreprises{" "}
-              <span className="text-[#1234B0]">qui avancent.</span>
+              {t.hero.headline}{" "}
+              <span className="text-primary">{t.hero.headlineAccent}</span>
             </h1>
 
             {/* Subtext */}
-            <p className="text-[#4B5163] text-base leading-relaxed mb-9">
-              KumpaX conçoit des plateformes digitales innovantes permettant aux entreprises
-              d'améliorer leur productivité, leur gestion et leur croissance grâce à des
-              solutions intelligentes et évolutives.
+            <p className="text-[#4B5163] text-base md:text-lg leading-relaxed mb-9">
+              {t.hero.subtext}
             </p>
 
             {/* CTAs */}
             <div className="flex flex-wrap items-center gap-4 mb-12">
               <a
                 href="#solutions"
-                className="inline-flex items-center gap-2 bg-[#1234B0] text-white font-semibold px-6 py-3.5 rounded-xl hover:bg-[#0F2A90] transition-colors text-sm shadow-lg shadow-[#1234B0]/20"
+                className="inline-flex items-center gap-2 bg-primary text-white font-semibold px-6 py-3.5 rounded-xl hover:bg-[#0F2A90] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.98] transition-colors text-sm shadow-lg shadow-primary/20"
               >
-                Découvrir nos solutions
+                {t.hero.ctaPrimary}
                 <ArrowRight className="w-4 h-4" />
               </a>
               <a
                 href="#contact"
-                className="inline-flex items-center gap-2 border border-[#1234B0]/25 text-[#1234B0] font-medium px-6 py-3.5 rounded-xl hover:bg-[#EEF1FF] transition-colors text-sm"
+                className="inline-flex items-center gap-2 border border-primary/25 text-primary font-medium px-6 py-3.5 rounded-xl hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.98] transition-colors text-sm"
               >
-                Nous contacter
+                {t.hero.ctaSecondary}
               </a>
             </div>
 
             {/* Trust strip */}
             <div className="flex items-center gap-0 border-t border-gray-100 pt-8">
-              {STATS.map((s, i) => (
-                <div key={s.label} className={`flex flex-col flex-1 ${i < STATS.length - 1 ? "border-r border-gray-100 pr-5 mr-5" : ""}`}>
-                  <span className="text-2xl font-bold text-[#080C1E]" style={{ fontFamily: "'Outfit', sans-serif" }}>{s.value}</span>
+              {t.hero.stats.map((s, i) => (
+                <div key={s.label} className={`flex flex-col flex-1 ${i < t.hero.stats.length - 1 ? "border-r border-gray-100 pr-5 mr-5" : ""}`}>
+                  <span className="text-2xl font-bold text-foreground" style={{ fontFamily: "var(--font-ui)" }}>{s.value}</span>
                   <span className="text-xs text-gray-400 mt-0.5">{s.label}</span>
                 </div>
               ))}
@@ -1007,7 +971,7 @@ export default function App() {
 
           {/* RIGHT: Africa map visual */}
           <div className="flex-1 relative self-stretch min-h-[380px] lg:min-h-0">
-            <AfricaMapVisual />
+            <AfricaMapVisual t={t.hero.map} />
           </div>
         </div>
       </section>
@@ -1017,23 +981,21 @@ export default function App() {
         <Reveal className="max-w-7xl mx-auto px-6 lg:px-10 py-24">
           <div className="text-center mb-16">
             <div className="inline-flex items-center gap-2 bg-secondary text-primary rounded-full px-4 py-1.5 mb-5 text-xs font-semibold uppercase tracking-wider">
-              Pourquoi KumpaX
+              {t.trust.badge}
             </div>
             <h2
               className="text-4xl md:text-5xl font-bold text-foreground mb-5 tracking-tight"
-              style={{ fontFamily: "'Outfit', sans-serif" }}
             >
-              Pour KumpaX
+              {t.trust.title}
             </h2>
-            <p className="text-muted-foreground max-w-xl mx-auto text-base leading-relaxed">
-              Avant les produits, une conviction : bâtir des solutions solides demande de l'exigence,
-              de la proximité et une vraie maîtrise technique.
+            <p className="text-muted-foreground max-w-xl mx-auto text-base md:text-lg leading-relaxed">
+              {t.trust.intro}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {TRUST_POINTS.map((point, i) => {
-              const Icon = point.icon;
+            {t.trust.points.map((point, i) => {
+              const Icon = TRUST_ICONS[i];
               return (
                 <Reveal
                   key={point.title}
@@ -1045,11 +1007,10 @@ export default function App() {
                   </div>
                   <h3
                     className="text-foreground font-semibold text-base mb-2"
-                    style={{ fontFamily: "'Outfit', sans-serif" }}
                   >
                     {point.title}
                   </h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{point.tagline}</p>
+                  <p className="text-muted-foreground text-sm md:text-base leading-relaxed">{point.tagline}</p>
                 </Reveal>
               );
             })}
@@ -1062,16 +1023,15 @@ export default function App() {
         <Reveal className="max-w-6xl mx-auto px-6 lg:px-10 py-24">
           <div className="text-center mb-16">
             <div className="inline-flex items-center gap-2 bg-secondary text-primary rounded-full px-4 py-1.5 mb-5 text-xs font-semibold uppercase tracking-wider">
-              Notre approche
+              {t.approach.badge}
             </div>
             <h2
               className="text-4xl md:text-5xl font-bold text-foreground mb-5 tracking-tight max-w-2xl mx-auto leading-tight"
-              style={{ fontFamily: "'Outfit', sans-serif" }}
             >
-              Une méthode éprouvée, du concept au support
+              {t.approach.title}
             </h2>
-            <p className="text-muted-foreground max-w-xl mx-auto text-base leading-relaxed">
-              Six étapes claires pour transformer vos idées en solutions digitales opérationnelles.
+            <p className="text-muted-foreground max-w-xl mx-auto text-base md:text-lg leading-relaxed">
+              {t.approach.intro}
             </p>
           </div>
 
@@ -1082,11 +1042,11 @@ export default function App() {
               style={{ background: "linear-gradient(to right, var(--primary), var(--turquoise))" }}
             />
             <div className="grid grid-cols-6">
-              {APPROACH_STEPS.map((step, i) => {
-                const color = mixHex(APPROACH_GRADIENT_FROM, APPROACH_GRADIENT_TO, i / (APPROACH_STEPS.length - 1));
+              {t.approach.steps.map((step, i) => {
+                const color = mixHex(APPROACH_GRADIENT_FROM, APPROACH_GRADIENT_TO, i / (t.approach.steps.length - 1));
                 return (
                   <Reveal
-                    key={step.number}
+                    key={step.title}
                     delayMs={i * 100}
                     className="relative z-10 flex flex-col items-center text-center px-3"
                   >
@@ -1094,10 +1054,10 @@ export default function App() {
                       className="w-14 h-14 rounded-full bg-card border-2 flex items-center justify-center font-bold text-lg mb-4 flex-shrink-0"
                       style={{ borderColor: color, color }}
                     >
-                      {step.number}
+                      {i + 1}
                     </div>
                     <div className="font-semibold text-foreground text-sm mb-1.5">{step.title}</div>
-                    <p className="text-muted-foreground text-xs leading-relaxed">{step.description}</p>
+                    <p className="text-muted-foreground text-xs lg:text-sm leading-relaxed">{step.description}</p>
                   </Reveal>
                 );
               })}
@@ -1111,19 +1071,19 @@ export default function App() {
               style={{ left: "19px", width: "2px", background: "linear-gradient(to bottom, var(--primary), var(--turquoise))" }}
             />
             <div className="space-y-8">
-              {APPROACH_STEPS.map((step, i) => {
-                const color = mixHex(APPROACH_GRADIENT_FROM, APPROACH_GRADIENT_TO, i / (APPROACH_STEPS.length - 1));
+              {t.approach.steps.map((step, i) => {
+                const color = mixHex(APPROACH_GRADIENT_FROM, APPROACH_GRADIENT_TO, i / (t.approach.steps.length - 1));
                 return (
-                  <Reveal key={step.number} delayMs={i * 100} className="relative z-10 flex items-start gap-5">
+                  <Reveal key={step.title} delayMs={i * 100} className="relative z-10 flex items-start gap-5">
                     <div
                       className="w-10 h-10 rounded-full bg-card border-2 flex items-center justify-center font-bold flex-shrink-0"
                       style={{ borderColor: color, color }}
                     >
-                      {step.number}
+                      {i + 1}
                     </div>
                     <div className="pt-1.5">
                       <div className="font-semibold text-foreground text-base mb-1">{step.title}</div>
-                      <p className="text-muted-foreground text-sm leading-relaxed">{step.description}</p>
+                      <p className="text-muted-foreground text-sm md:text-base leading-relaxed">{step.description}</p>
                     </div>
                   </Reveal>
                 );
@@ -1136,27 +1096,26 @@ export default function App() {
       {/* ── SOLUTIONS ── */}
       <section id="solutions">
         <Reveal className="text-center pt-24 pb-16 bg-white px-6">
-          <div className="inline-flex items-center gap-2 bg-[#EEF1FF] text-[#1234B0] rounded-full px-4 py-1.5 mb-5 text-xs font-semibold uppercase tracking-wider">
-            Nos Solutions
+          <div className="inline-flex items-center gap-2 bg-secondary text-primary rounded-full px-4 py-1.5 mb-5 text-xs font-semibold uppercase tracking-wider">
+            {t.solutions.badge}
           </div>
           <h2
-            className="text-4xl md:text-5xl font-bold text-[#080C1E] mb-5 tracking-tight max-w-2xl mx-auto leading-tight"
-            style={{ fontFamily: "'Outfit', sans-serif" }}
+            className="text-4xl md:text-5xl font-bold text-foreground mb-5 tracking-tight max-w-2xl mx-auto leading-tight"
           >
-            Cinq plateformes,{" "}
-            <span className="text-[#1234B0]">un écosystème</span>
+            {t.solutions.titlePrefix}{" "}
+            <span className="text-primary">{t.solutions.titleAccent}</span>
           </h2>
-          <p className="text-gray-500 max-w-xl mx-auto text-base leading-relaxed">
-            Chaque solution KumpaX répond à un besoin métier précis, avec des interfaces soignées
-            conçues pour les réalités des entreprises africaines.
+          <p className="text-gray-500 max-w-xl mx-auto text-base md:text-lg leading-relaxed">
+            {t.solutions.intro}
           </p>
         </Reveal>
 
-        {PRODUCTS.map((product, i) => {
+        {products.map((product, i) => {
           const Icon = product.icon;
           const isReverse = i % 2 === 1;
           return (
-            <div key={product.id} className={`py-20 ${i % 2 === 0 ? "bg-white" : "bg-[#F7F8FC]"}`}>
+            <Fragment key={product.id}>
+            <div className={`py-20 ${i % 2 === 0 ? "bg-white" : "bg-background"}`}>
               <Reveal className={`max-w-7xl mx-auto px-6 lg:px-10 flex flex-col ${isReverse ? "lg:flex-row-reverse" : "lg:flex-row"} items-center gap-16`}>
                 <div className="flex-1 min-w-0">
                   <div
@@ -1167,37 +1126,40 @@ export default function App() {
                     {product.name}
                   </div>
                   <h3
-                    className="text-3xl lg:text-4xl font-bold text-[#080C1E] mb-4 tracking-tight leading-tight"
-                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                    className="text-3xl lg:text-4xl font-bold text-foreground mb-4 tracking-tight leading-tight"
                   >
                     {product.tagline}
                   </h3>
-                  <p className="text-gray-500 text-base leading-relaxed mb-7">{product.description}</p>
+                  <p className="text-gray-500 text-base md:text-lg leading-relaxed mb-7">{product.description}</p>
                   <ul className="space-y-3 mb-8">
                     {product.features.map((f) => (
                       <li key={f} className="flex items-start gap-3">
                         <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5" style={{ background: `${product.color}15` }}>
                           <Check className="w-3 h-3" style={{ color: product.color }} />
                         </div>
-                        <span className="text-gray-600 text-sm">{f}</span>
+                        <span className="text-gray-600 text-sm md:text-base">{f}</span>
                       </li>
                     ))}
                   </ul>
                   <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 mb-8">
-                    <span className="text-gray-400 text-xs font-semibold uppercase tracking-wider">Cas d'usage · </span>
+                    <span className="text-gray-400 text-xs font-semibold uppercase tracking-wider">{t.solutions.useCaseLabel} · </span>
                     <span className="text-gray-500 text-sm">{product.useCase}</span>
                   </div>
                   <button
-                    className="inline-flex items-center gap-2 text-sm font-semibold px-6 py-3.5 rounded-xl text-white transition-all hover:opacity-90"
+                    className="inline-flex items-center gap-2 text-sm font-semibold px-6 py-3.5 rounded-xl text-white transition-all hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 active:scale-[0.98]"
                     style={{ background: product.color, boxShadow: `0 4px 20px ${product.color}30` }}
                   >
-                    En savoir plus
+                    {t.solutions.ctaLabel}
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
                 <div className="flex-1 min-w-0 w-full transition-transform duration-300 hover:-translate-y-1.5 hover:scale-[1.01]">{mockUIs[i]}</div>
               </Reveal>
             </div>
+            {i < products.length - 1 && (
+              <SeamBanner style={SEAM_STYLES[i]} keywords={t.seams[i].keywords} />
+            )}
+            </Fragment>
           );
         })}
       </section>
@@ -1207,16 +1169,15 @@ export default function App() {
         <Reveal className="max-w-7xl mx-auto px-6 lg:px-10 py-24">
           <div className="text-center mb-16">
             <div className="inline-flex items-center gap-2 bg-secondary text-primary rounded-full px-4 py-1.5 mb-5 text-xs font-semibold uppercase tracking-wider">
-              Notre savoir-faire
+              {t.expertise.badge}
             </div>
             <h2
               className="text-4xl md:text-5xl font-bold text-foreground mb-5 tracking-tight"
-              style={{ fontFamily: "'Outfit', sans-serif" }}
             >
-              Domaines d'expertise
+              {t.expertise.title}
             </h2>
-            <p className="text-muted-foreground max-w-xl mx-auto text-base leading-relaxed">
-              Les compétences techniques qui font tourner nos produits et nos projets d'intégration.
+            <p className="text-muted-foreground max-w-xl mx-auto text-base md:text-lg leading-relaxed">
+              {t.expertise.intro}
             </p>
           </div>
 
@@ -1224,9 +1185,8 @@ export default function App() {
           <div className="mb-14">
             <h3
               className="text-lg md:text-xl font-bold text-foreground mb-6"
-              style={{ fontFamily: "'Outfit', sans-serif" }}
             >
-              Développement & langages
+              {t.expertise.devTitle}
             </h3>
             <div className="marquee-mask relative overflow-hidden">
               <div className="marquee-track flex w-max items-center gap-12">
@@ -1250,8 +1210,8 @@ export default function App() {
 
           {/* Blocs 2 & 3 — Science des données & IA / Collecte de données */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {DOMAIN_CARDS.map((domain, i) => {
-              const Icon = domain.icon;
+            {t.expertise.domains.map((domain, i) => {
+              const Icon = DOMAIN_ICONS[i];
               return (
                 <Reveal
                   key={domain.title}
@@ -1263,11 +1223,10 @@ export default function App() {
                   </div>
                   <h3
                     className="text-foreground font-bold text-lg mb-2.5"
-                    style={{ fontFamily: "'Outfit', sans-serif" }}
                   >
                     {domain.title}
                   </h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{domain.description}</p>
+                  <p className="text-muted-foreground text-sm md:text-base leading-relaxed">{domain.description}</p>
                 </Reveal>
               );
             })}
@@ -1275,8 +1234,10 @@ export default function App() {
         </Reveal>
       </section>
 
+      <SeamBanner style={SEAM_STYLES[3]} keywords={t.seams[3].keywords} heightPx={96} glueBottomColor="#080C1E" />
+
       {/* ── ODOO / SERVICES ── Fond noir, texte couleurs charte Odoo ── */}
-      <section id="services" className="py-24 bg-[#080C1E]">
+      <section id="services" className="py-24 bg-foreground">
         <Reveal className="max-w-7xl mx-auto px-6 lg:px-10">
           {/* Header */}
           <div className="text-center mb-16">
@@ -1284,19 +1245,16 @@ export default function App() {
               <div className="w-5 h-5 rounded flex items-center justify-center font-black text-white text-[7px] flex-shrink-0" style={{ background: "#714B67" }}>
                 Odoo
               </div>
-              Intégrateur Odoo
+              {t.odoo.badge}
             </div>
             <h2
               className="text-4xl md:text-5xl font-bold text-white mb-5 tracking-tight"
-              style={{ fontFamily: "'Outfit', sans-serif" }}
             >
-              Intégration{" "}
-              <span style={{ color: "#875A7B" }}>Odoo</span>
+              {t.odoo.titlePrefix}{" "}
+              <span style={{ color: "#875A7B" }}>{t.odoo.titleAccent}</span>
             </h2>
-            <p className="max-w-2xl mx-auto text-base leading-relaxed text-white/45">
-              KumpaX accompagne les entreprises dans leur transformation digitale avec Odoo, l'ERP
-              open source le plus complet du marché. De l'audit au déploiement, nous assurons une
-              mise en œuvre réussie et un support continu.
+            <p className="max-w-2xl mx-auto text-base md:text-lg leading-relaxed text-white/45">
+              {t.odoo.intro}
             </p>
           </div>
 
@@ -1304,18 +1262,18 @@ export default function App() {
             {/* Services */}
             <div className="flex-1">
               <div className="text-[11px] uppercase tracking-wider mb-5 font-semibold text-white/30">
-                Nos services Odoo
+                {t.odoo.servicesLabel}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
-                {ODOO_SERVICES.map((svc) => {
-                  const Icon = svc.icon;
+                {t.odoo.services.map((label, i) => {
+                  const Icon = ODOO_SERVICE_ICONS[i];
                   return (
                     <div
-                      key={svc.label}
+                      key={label}
                       className="bg-white/[0.04] border border-white/[0.08] rounded-xl p-4 flex flex-col items-center gap-2 text-center cursor-default hover:bg-white/[0.07] transition-colors"
                     >
                       <Icon className="w-5 h-5" style={{ color: "#875A7B" }} />
-                      <span className="text-xs font-medium" style={{ color: "#B07A9E" }}>{svc.label}</span>
+                      <span className="text-xs font-medium" style={{ color: "#B07A9E" }}>{label}</span>
                     </div>
                   );
                 })}
@@ -1326,44 +1284,58 @@ export default function App() {
                   Odoo
                 </div>
                 <div>
-                  <div className="font-semibold text-sm text-white mb-1">Intégrateur Odoo</div>
+                  <div className="font-semibold text-sm text-white mb-1">{t.odoo.badgeTitle}</div>
                   <div className="text-sm leading-relaxed text-white/40">
-                    KumpaX déploie Odoo pour les entreprises d'Afrique centrale. Expertise reconnue sur l'ensemble des modules ERP.
+                    {t.odoo.badgeDescription}
                   </div>
                 </div>
-              </div>
-              {/* Process steps */}
-              <div className="mt-8 space-y-3">
-                <div className="text-[11px] uppercase tracking-wider mb-4 font-semibold text-white/30">Notre approche</div>
-                {["Audit et découverte des besoins", "Installation et configuration", "Formation des équipes", "Support et évolution continue"].map((step, i) => (
-                  <div key={step} className="flex items-center gap-3">
-                    <div className="w-6 h-6 rounded-full bg-white/[0.06] border border-white/10 flex items-center justify-center flex-shrink-0">
-                      <span className="text-[9px] font-bold" style={{ color: "#875A7B" }}>{i + 1}</span>
-                    </div>
-                    <span className="text-sm text-white/45">{step}</span>
-                  </div>
-                ))}
               </div>
             </div>
 
             {/* Modules */}
             <div className="flex-1">
               <div className="text-[11px] uppercase tracking-wider mb-5 font-semibold text-white/30">
-                Modules Odoo maîtrisés
+                {t.odoo.modulesLabel}
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                {ODOO_MODULES.map((mod) => {
-                  const Icon = mod.icon;
+                {t.odoo.modules.map((name, i) => {
+                  const Icon = ODOO_MODULE_ICONS[i];
                   return (
                     <div
-                      key={mod.name}
+                      key={name}
                       className="bg-white/[0.04] border border-white/[0.08] rounded-xl p-3.5 hover:bg-white/[0.07] transition-colors cursor-default"
                     >
                       <Icon className="w-5 h-5 mb-2" style={{ color: "#875A7B" }} />
-                      <div className="text-xs font-semibold" style={{ color: "#B07A9E" }}>{mod.name}</div>
+                      <div className="text-xs font-semibold" style={{ color: "#B07A9E" }}>{name}</div>
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          </div>
+
+          {/* Process steps — horizontal, pleine largeur */}
+          <div className="mt-14 pt-14 border-t border-white/[0.08]">
+            <div className="text-[11px] uppercase tracking-wider mb-8 font-semibold text-white/30 text-center">
+              {t.odoo.approachLabel}
+            </div>
+            <div className="relative">
+              <div
+                className="hidden sm:block absolute top-5 left-[12.5%] right-[12.5%] h-px"
+                style={{ background: "rgba(135,90,123,0.35)" }}
+              />
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-8">
+                {t.odoo.steps.map((step, i) => (
+                  <Reveal key={step} delayMs={i * 100} className="relative z-10 flex flex-col items-center text-center gap-3">
+                    <div
+                      className="w-10 h-10 rounded-full bg-foreground border flex items-center justify-center flex-shrink-0"
+                      style={{ borderColor: "#875A7B" }}
+                    >
+                      <span className="text-xs font-bold" style={{ color: "#875A7B" }}>{i + 1}</span>
+                    </div>
+                    <span className="text-sm text-white/45 leading-snug">{step}</span>
+                  </Reveal>
+                ))}
               </div>
             </div>
           </div>
@@ -1375,21 +1347,20 @@ export default function App() {
         <Reveal className="max-w-6xl mx-auto px-6 lg:px-10 py-20">
           <div className="text-center mb-14">
             <div className="inline-flex items-center gap-2 bg-primary-foreground/10 text-primary-foreground rounded-full px-4 py-1.5 mb-5 text-xs font-semibold uppercase tracking-wider">
-              Chiffres clés
+              {t.impact.badge}
             </div>
             <h2
               className="text-3xl md:text-4xl font-bold text-primary-foreground tracking-tight"
-              style={{ fontFamily: "'Outfit', sans-serif" }}
             >
-              Notre impact en chiffres
+              {t.impact.title}
             </h2>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-y-10 gap-x-6">
-            {IMPACT_STATS.map((stat, i) => (
+            {t.impact.stats.map((stat, i) => (
               <Reveal key={stat.label} delayMs={i * 80}>
                 <AnimatedStat
-                  icon={stat.icon}
-                  value={stat.value}
+                  icon={IMPACT_ICONS_VALUES[i].icon}
+                  value={IMPACT_ICONS_VALUES[i].value}
                   suffix={stat.suffix}
                   label={stat.label}
                 />
@@ -1399,75 +1370,42 @@ export default function App() {
         </Reveal>
       </section>
 
-      {/* ── TEAM ── */}
-      <section id="equipe" className="py-24 bg-white">
-        <Reveal className="max-w-7xl mx-auto px-6 lg:px-10">
-          <div className="text-center mb-16">
-            <div className="inline-flex items-center gap-2 bg-[#EEF1FF] text-[#1234B0] rounded-full px-4 py-1.5 mb-5 text-xs font-semibold uppercase tracking-wider">
-              Notre Équipe
-            </div>
-            <h2
-              className="text-4xl md:text-5xl font-bold text-[#080C1E] mb-4 tracking-tight"
-              style={{ fontFamily: "'Outfit', sans-serif" }}
-            >
-              Les talents derrière KumpaX
-            </h2>
-            <p className="text-gray-500 max-w-lg mx-auto text-base leading-relaxed">
-              Une équipe pluridisciplinaire passionnée, réunie autour d'une mission commune : digitaliser les entreprises africaines.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            {TEAM.map((member, i) => (
-              <Reveal key={member.name} delayMs={i * 80} className="group cursor-default">
-                <div
-                  className="w-full aspect-square rounded-2xl flex items-center justify-center mb-5 transition-transform group-hover:scale-[1.02] text-4xl font-black"
-                  style={{ background: `linear-gradient(135deg, ${member.color}18 0%, ${member.color}08 100%)`, border: `1.5px solid ${member.color}22` }}
-                >
-                  <span style={{ color: member.color }}>{member.initials}</span>
-                </div>
-                <h4 className="text-[#080C1E] font-semibold text-base mb-1">{member.name}</h4>
-                <div className="text-[#1234B0] text-sm font-medium mb-2.5">{member.role}</div>
-                <p className="text-gray-500 text-sm leading-relaxed">{member.bio}</p>
-              </Reveal>
-            ))}
-          </div>
-        </Reveal>
-      </section>
-
       {/* ── CONTACT SECTION — "Parlons de votre projet" ── */}
-      <section id="contact" className="py-24 bg-[#F7F8FC]">
+      <section id="contact" className="py-24 bg-background">
         <Reveal className="max-w-6xl mx-auto px-6 lg:px-10">
           <div className="flex flex-col lg:flex-row gap-12 items-start">
 
             {/* Left: Info */}
             <div className="lg:w-80 flex-shrink-0">
               <div className="flex items-center gap-2 mb-5">
-                <div className="h-px w-6 bg-[#1234B0]" />
-                <span className="text-[#1234B0] text-xs font-semibold uppercase tracking-[0.14em]">Contact</span>
+                <div className="h-px w-6 bg-primary" />
+                <span className="text-primary text-xs font-semibold uppercase tracking-[0.14em]">{t.contact.badge}</span>
               </div>
               <h2
-                className="text-4xl font-bold text-[#080C1E] leading-tight mb-4"
-                style={{ fontFamily: "'Outfit', sans-serif" }}
+                className="text-4xl font-bold text-foreground leading-tight mb-4"
               >
-                Parlons de votre projet
+                {t.contact.title}
               </h2>
-              <p className="text-gray-500 text-base leading-relaxed mb-10">
-                Notre équipe vous répond sous 24h ouvrées pour étudier vos besoins et vous proposer un accompagnement sur mesure.
+              <p className="text-gray-500 text-base md:text-lg leading-relaxed mb-10">
+                {t.contact.intro}{" "}
+                <span className="bg-turquoise/25 rounded px-1 [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">
+                  {t.contact.introHighlight}
+                </span>
               </p>
 
               <div className="space-y-6">
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 mb-1">Adresse</div>
-                  <div className="text-[#080C1E] font-medium text-sm">Yaoundé, Cameroun</div>
+                  <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 mb-1">{t.contact.addressLabel}</div>
+                  <div className="text-foreground font-medium text-sm">{t.contact.addressValue}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 mb-1">Téléphone</div>
+                  <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 mb-1">{t.contact.phoneLabel}</div>
                   {/* TODO: remplacer par le vrai numéro de téléphone KumpaX avant mise en production */}
-                  <div className="text-[#080C1E] font-medium text-sm">+237 6XX XXX XXX</div>
+                  <div className="text-foreground font-medium text-sm">{t.contact.phoneValue}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 mb-1">Email</div>
-                  <div className="text-[#1234B0] font-medium text-sm">contact@kumpax.com</div>
+                  <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 mb-1">{t.contact.emailLabel}</div>
+                  <div className="text-primary font-medium text-sm">{t.contact.emailValue}</div>
                 </div>
               </div>
             </div>
@@ -1477,83 +1415,114 @@ export default function App() {
               <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
                 {submitted ? (
                   <div className="flex flex-col items-center justify-center py-16 text-center">
-                    <div className="w-16 h-16 rounded-full bg-[#EEF1FF] flex items-center justify-center mb-5">
-                      <Check className="w-8 h-8 text-[#1234B0]" />
+                    <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center mb-5">
+                      <Check className="w-8 h-8 text-primary" />
                     </div>
-                    <h3 className="text-xl font-bold text-[#080C1E] mb-2" style={{ fontFamily: "'Outfit', sans-serif" }}>
-                      Message envoyé !
+                    <h3 className="text-xl font-bold text-foreground mb-2">
+                      {t.contact.success.title}
                     </h3>
                     <p className="text-gray-500 text-sm max-w-xs">
-                      Merci pour votre message. Notre équipe vous répondra dans les 24h ouvrées.
+                      {t.contact.success.message}
                     </p>
                     <button
-                      className="mt-6 text-sm text-[#1234B0] font-medium hover:underline"
-                      onClick={() => { setSubmitted(false); setForm({ nom: "", entreprise: "", email: "", telephone: "", sujet: "", message: "" }); }}
+                      className="mt-6 text-sm text-primary font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-md active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none"
+                      onClick={() => { setSubmitted(false); setSubmitError(null); setForm({ nom: "", entreprise: "", email: "", telephone: "", sujet: "", message: "", website: "" }); }}
                     >
-                      Envoyer un autre message
+                      {t.contact.success.again}
                     </button>
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-4">
+                    {/* Honeypot anti-spam : invisible pour un humain (hors écran, pas
+                        display:none pour rester "vu" par les bots qui l'ignoreraient
+                        sinon), ignoré des lecteurs d'écran et du parcours clavier. Un
+                        champ rempli ici fait échouer silencieusement l'envoi côté API. */}
+                    <input
+                      type="text"
+                      name="website"
+                      value={form.website}
+                      onChange={(e) => setForm({ ...form, website: e.target.value })}
+                      tabIndex={-1}
+                      autoComplete="off"
+                      aria-hidden="true"
+                      className="absolute -left-[9999px] w-px h-px opacity-0"
+                    />
+                    {submitError && (
+                      <div role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+                        <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                        <span>{submitError}</span>
+                      </div>
+                    )}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <input
                           type="text"
-                          placeholder="Nom"
+                          placeholder={t.contact.form.namePlaceholder}
                           value={form.nom}
                           onChange={(e) => setForm({ ...form, nom: e.target.value })}
                           required
-                          className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-[#080C1E] placeholder-gray-400 focus:outline-none focus:border-[#1234B0] focus:ring-2 focus:ring-[#1234B0]/10 transition-colors bg-white"
+                          className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-colors bg-input-background"
                         />
                       </div>
                       <div>
                         <input
                           type="text"
-                          placeholder="Entreprise"
+                          placeholder={t.contact.form.companyPlaceholder}
                           value={form.entreprise}
                           onChange={(e) => setForm({ ...form, entreprise: e.target.value })}
-                          className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-[#080C1E] placeholder-gray-400 focus:outline-none focus:border-[#1234B0] focus:ring-2 focus:ring-[#1234B0]/10 transition-colors bg-white"
+                          className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-colors bg-input-background"
                         />
                       </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <input
                         type="email"
-                        placeholder="Email"
+                        placeholder={t.contact.form.emailPlaceholder}
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
                         required
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-[#080C1E] placeholder-gray-400 focus:outline-none focus:border-[#1234B0] focus:ring-2 focus:ring-[#1234B0]/10 transition-colors bg-white"
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-colors bg-input-background"
                       />
                       <input
                         type="tel"
-                        placeholder="Téléphone"
+                        placeholder={t.contact.form.phonePlaceholder}
                         value={form.telephone}
                         onChange={(e) => setForm({ ...form, telephone: e.target.value })}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-[#080C1E] placeholder-gray-400 focus:outline-none focus:border-[#1234B0] focus:ring-2 focus:ring-[#1234B0]/10 transition-colors bg-white"
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-colors bg-input-background"
                       />
                     </div>
                     <input
                       type="text"
-                      placeholder="Sujet"
+                      placeholder={t.contact.form.subjectPlaceholder}
                       value={form.sujet}
                       onChange={(e) => setForm({ ...form, sujet: e.target.value })}
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-[#080C1E] placeholder-gray-400 focus:outline-none focus:border-[#1234B0] focus:ring-2 focus:ring-[#1234B0]/10 transition-colors bg-white"
+                      className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-colors bg-input-background"
                     />
                     <textarea
-                      placeholder="Message"
+                      placeholder={t.contact.form.messagePlaceholder}
                       value={form.message}
                       onChange={(e) => setForm({ ...form, message: e.target.value })}
                       required
                       rows={5}
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-[#080C1E] placeholder-gray-400 focus:outline-none focus:border-[#1234B0] focus:ring-2 focus:ring-[#1234B0]/10 transition-colors bg-white resize-none"
+                      className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-colors bg-input-background resize-none"
                     />
                     <button
                       type="submit"
-                      className="w-full flex items-center justify-center gap-2 bg-[#1234B0] text-white font-semibold py-4 rounded-xl hover:bg-[#0F2A90] transition-colors text-sm shadow-lg shadow-[#1234B0]/20"
+                      disabled={sending}
+                      aria-busy={sending}
+                      className="w-full flex items-center justify-center gap-2 bg-primary text-white font-semibold py-4 rounded-xl hover:bg-[#0F2A90] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none transition-colors text-sm shadow-lg shadow-primary/20"
                     >
-                      <Send className="w-4 h-4" />
-                      Envoyer le message
+                      {sending ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          {t.contact.form.submitSending}
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-4 h-4" />
+                          {t.contact.form.submitIdle}
+                        </>
+                      )}
                     </button>
                   </form>
                 )}
@@ -1564,28 +1533,52 @@ export default function App() {
       </section>
 
       {/* ── FOOTER ── */}
-      <footer className="bg-[#080C1E] py-16 px-6">
+      <footer className="bg-foreground py-16 px-6">
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
             <div>
               <Logo light />
               <p className="text-white/30 text-sm mt-4 leading-relaxed max-w-xs">
-                Solutions digitales innovantes pour les entreprises africaines.
+                {t.footer.tagline}
               </p>
               <div className="flex items-center gap-2.5 mt-6">
                 <a
                   href="mailto:contact@kumpax.com"
                   className="w-8 h-8 rounded-lg bg-white/[0.07] flex items-center justify-center hover:bg-white/[0.14] transition-colors"
-                  aria-label="Email"
+                  aria-label={t.aria.email}
                 >
                   <Mail className="w-4 h-4 text-white/45" />
+                </a>
+                {/* TODO: remplacer par le vrai lien WhatsApp (wa.me/<numéro>) avant mise en production */}
+                <a
+                  href="#"
+                  className="w-8 h-8 rounded-lg bg-white/[0.07] flex items-center justify-center hover:bg-white/[0.14] transition-colors"
+                  aria-label={t.aria.whatsapp}
+                >
+                  <FaWhatsapp className="w-4 h-4 text-white/45" />
+                </a>
+                {/* TODO: remplacer par le vrai lien Instagram avant mise en production */}
+                <a
+                  href="#"
+                  className="w-8 h-8 rounded-lg bg-white/[0.07] flex items-center justify-center hover:bg-white/[0.14] transition-colors"
+                  aria-label={t.aria.instagram}
+                >
+                  <FaInstagram className="w-4 h-4 text-white/45" />
+                </a>
+                {/* TODO: remplacer par le vrai lien Facebook avant mise en production */}
+                <a
+                  href="#"
+                  className="w-8 h-8 rounded-lg bg-white/[0.07] flex items-center justify-center hover:bg-white/[0.14] transition-colors"
+                  aria-label={t.aria.facebook}
+                >
+                  <FaFacebook className="w-4 h-4 text-white/45" />
                 </a>
               </div>
             </div>
             <div>
-              <div className="text-white/40 text-xs uppercase tracking-wider font-semibold mb-5">Produits</div>
+              <div className="text-white/40 text-xs uppercase tracking-wider font-semibold mb-5">{t.footer.productsLabel}</div>
               <ul className="space-y-3">
-                {["KumpaX Store", "VisitApp", "MaxImmo", "KumpaCard"].map((p) => (
+                {t.footer.products.map((p) => (
                   <li key={p}>
                     <a href="#solutions" className="text-white/35 text-sm hover:text-white/65 transition-colors">{p}</a>
                   </li>
@@ -1593,9 +1586,9 @@ export default function App() {
               </ul>
             </div>
             <div>
-              <div className="text-white/40 text-xs uppercase tracking-wider font-semibold mb-5">Services</div>
+              <div className="text-white/40 text-xs uppercase tracking-wider font-semibold mb-5">{t.footer.servicesLabel}</div>
               <ul className="space-y-3">
-                {["Intégration Odoo", "Audit SI", "Développement", "Formation", "Support"].map((s) => (
+                {t.footer.services.map((s) => (
                   <li key={s}>
                     <a href="#services" className="text-white/35 text-sm hover:text-white/65 transition-colors">{s}</a>
                   </li>
@@ -1603,25 +1596,25 @@ export default function App() {
               </ul>
             </div>
             <div>
-              <div className="text-white/40 text-xs uppercase tracking-wider font-semibold mb-5">Contact</div>
+              <div className="text-white/40 text-xs uppercase tracking-wider font-semibold mb-5">{t.footer.contactLabel}</div>
               <ul className="space-y-3">
                 <li className="flex items-center gap-2.5 text-white/35 text-sm">
-                  <Mail className="w-4 h-4 flex-shrink-0" />contact@kumpax.com
+                  <Mail className="w-4 h-4 flex-shrink-0" />{t.contact.emailValue}
                 </li>
                 {/* TODO: remplacer par le vrai numéro de téléphone KumpaX avant mise en production */}
                 <li className="flex items-center gap-2.5 text-white/35 text-sm">
-                  <Phone className="w-4 h-4 flex-shrink-0" />+237 6XX XXX XXX
+                  <Phone className="w-4 h-4 flex-shrink-0" />{t.contact.phoneValue}
                 </li>
                 <li className="flex items-center gap-2.5 text-white/35 text-sm">
-                  <Globe className="w-4 h-4 flex-shrink-0" />kumpax.com
+                  <Globe className="w-4 h-4 flex-shrink-0" />{t.footer.site}
                 </li>
               </ul>
             </div>
           </div>
           <div className="border-t border-white/[0.07] pt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <p className="text-white/20 text-xs">© {new Date().getFullYear()} KumpaX. Tous droits réservés.</p>
+            <p className="text-white/20 text-xs">© {new Date().getFullYear()} KumpaX. {t.footer.copyright}</p>
             <div className="flex gap-6">
-              {["Confidentialité", "CGU", "Mentions légales"].map((l) => (
+              {t.footer.legal.map((l) => (
                 <a key={l} href="#" className="text-white/20 text-xs hover:text-white/40 transition-colors">{l}</a>
               ))}
             </div>

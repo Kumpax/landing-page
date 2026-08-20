@@ -1,6 +1,6 @@
 
   <!DOCTYPE html>
-  <html lang="en">
+  <html lang="fr">
     <head>
       
       <meta charset="UTF-8" />
@@ -8,10 +8,19 @@
       <title>Premium SaaS Showcase Website</title>
       <meta name="description" content="Showcases KumpaX&#39;s innovative SaaS platforms and Odoo integration services, helping businesses boost productivity with smart, scalable digital solutions." />
       <link rel="canonical" href="https://kumpax.com/" />
+      <!--
+        Le sélecteur FR|EN du header est un toggle 100% client-side (pas de
+        routage par langue, voir src/i18n/) : une seule URL sert les deux
+        langues, donc pas d'alternates hreflang="fr"/"en" légitimes à
+        proposer (ils pointeraient vers la même URL, ce que les moteurs de
+        recherche ignorent). x-default suffit à indiquer qu'il n'y a qu'une
+        version indexable de cette page.
+      -->
+      <link rel="alternate" hreflang="x-default" href="https://kumpax.com/" />
 
       <!-- Open Graph -->
       <meta property="og:title" content="KumpaX — Solutions digitales pour entreprises en Afrique" />
-      <meta property="og:description" content="KumpaX conçoit des plateformes digitales innovantes (KumpaX Store, VisitApp, MaxImmo, KumpaCard) et accompagne les entreprises dans leur intégration Odoo, à Yaoundé et dans toute l'Afrique de l'Ouest et centrale." />
+      <meta property="og:description" content="KumpaX conçoit des plateformes digitales innovantes (KumpaX Store, VisitApp, MaxImmo, KumpaCard) et accompagne les entreprises dans leur intégration Odoo, à Dakar et dans toute l'Afrique de l'Ouest et centrale." />
       <meta property="og:url" content="https://kumpax.com/" />
       <meta property="og:type" content="website" />
       <!--
@@ -25,15 +34,15 @@
       <!-- Twitter Card -->
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content="KumpaX — Solutions digitales pour entreprises en Afrique" />
-      <meta name="twitter:description" content="KumpaX conçoit des plateformes digitales innovantes (KumpaX Store, VisitApp, MaxImmo, KumpaCard) et accompagne les entreprises dans leur intégration Odoo, à Yaoundé et dans toute l'Afrique de l'Ouest et centrale." />
+      <meta name="twitter:description" content="KumpaX conçoit des plateformes digitales innovantes (KumpaX Store, VisitApp, MaxImmo, KumpaCard) et accompagne les entreprises dans leur intégration Odoo, à Dakar et dans toute l'Afrique de l'Ouest et centrale." />
       <!-- TODO twitter:image : même image manquante que og:image ci-dessus, voir le TODO au-dessus.
       <meta name="twitter:image" content="https://kumpax.com/og-image.png" />
       -->
 
       <style>html, body { height: 100%; margin: 0; } #root { height: 100%; }</style>
       
-      <script type="module" crossorigin src="/assets/index-PzrBXuQ_.js"></script>
-      <link rel="stylesheet" crossorigin href="/assets/index-DhXGaL9W.css">
+      <script type="module" crossorigin src="/assets/index-DDPf0VZz.js"></script>
+      <link rel="stylesheet" crossorigin href="/assets/index-Dm-6E_hM.css">
     </head>
 
     <body>

@@ -98,6 +98,34 @@
   }
 }
 
+/* Seam banners — oblique dividers between the 4 solutions and into
+   "Prestations" (Odoo services) — see SeamBanner in App.tsx. No banner
+   before Contact (removed 2026-08-19, that section reverted to plain).
+   Deliberately slow — reads as a static graphic that drifts, not a ticker —
+   so durations are far longer than .marquee-track above; a separate class
+   avoids fighting over animation-duration. Each seam gets its own fixed
+   duration (~150-190s) rather than a CSS variable, because an inline custom
+   property would out-specificity the mobile media query below. */
+.seam-marquee-track {
+  animation: marquee-scroll 165s linear infinite;
+}
+
+.seam-1-marquee-track { animation-duration: 153s; }
+.seam-2-marquee-track { animation-duration: 173s; }
+.seam-3-marquee-track { animation-duration: 147s; }
+.seam-4-marquee-track { animation-duration: 187s; }
+
+@media (max-width: 767px) {
+  /* Shorter band on mobile — same crawl speed loops faster, per spec (~120s). */
+  .seam-marquee-track,
+  .seam-1-marquee-track,
+  .seam-2-marquee-track,
+  .seam-3-marquee-track,
+  .seam-4-marquee-track {
+    animation-duration: 120s;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal {
     opacity: 1;
@@ -106,6 +134,13 @@
 
   .map-connection,
   .map-ping {
+    animation: none;
+  }
+
+  /* Spinner du bouton "Envoyer le message" (état chargement) — boucle infinie,
+     même raison que map-connection/map-ping ci-dessus : le garde-fou global
+     (durée à 0.01ms) ferait clignoter une boucle infinie plutôt que la figer. */
+  .animate-spin {
     animation: none;
   }
 
@@ -131,6 +166,17 @@
   .marquee-mask {
     -webkit-mask-image: none;
     mask-image: none;
+  }
+
+  /* Seam banners freeze in place (single static line) instead of wrapping —
+     unlike .marquee-track above, these sit inside a fixed-height rotated
+     band where wrapped text would break the layout. */
+  .seam-marquee-track {
+    animation: none;
+  }
+
+  .seam-marquee-duplicate {
+    display: none;
   }
 
   *, *::before, *::after {

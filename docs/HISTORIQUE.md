@@ -4,6 +4,497 @@ Ce fichier consigne, session par session, ce qui a été fait sur ce projet avec
 
 ---
 
+## 2026-08-19 (suite) — Paragraphe de disponibilité dans la section Contact
+
+**Contexte** : demande d'un paragraphe dans la section Contact précisant qu'on peut écrire à KumpaX de n'importe où, et que des interventions à distance ou des déplacements sont envisageables — formulé en langage B2B diplomatique (ne pas sur-promettre, cadrer "selon les besoins du projet").
+
+**Fait** : nouvelle clé `t.contact.availabilityNote` (`fr.ts`/`en.ts`) ; paragraphe ajouté dans `App.tsx`, colonne gauche de la section Contact, juste après le bloc adresse/téléphone/email (séparé par une bordure fine), à côté du formulaire.
+
+**Retour immédiat** : jugé trop discret à cet endroit (petit texte gris sous une bordure, après les coordonnées). Fusionné dans `t.contact.intro` à la place (une seule clé, `availabilityNote` supprimée) — le texte hérite ainsi de la taille normale de l'intro (`text-base md:text-lg`, pas `text-sm`) et de sa position bien visible, juste sous le H2 "Parlons de votre projet". Note en passant : l'édition manuelle faite entretemps sur `fr.ts` contenait une erreur de syntaxe (`<br>` littéral dans une chaîne TS, deuxième chaîne orpheline) — corrigée au passage en fusionnant proprement les deux phrases en un seul paragraphe.
+
+**2e retour** : surligner cette phrase en turquoise. Reséparée en deux clés `t.contact.intro` (1re phrase) / `t.contact.introHighlight` (phrase sur la disponibilité), rendues dans le même `<p>` — la 2e est enveloppée dans un `<span className="bg-turquoise/25 rounded px-1 [box-decoration-break:clone] ...">`. Couleur de texte volontairement inchangée (gris, comme le reste du paragraphe) : seul un fond turquoise translucide est ajouté façon surligneur, pour rester lisible — le token `--turquoise` (#22D3EE) utilisé en couleur de texte pleine sur fond clair aurait un contraste trop faible pour du texte de paragraphe.
+
+**Vérifié** : `npm run build` passe à chaque itération. `browse` (gstack) : rendu confirmé en FR, desktop 1440px — surlignage turquoise visible, continu sur les 4 lignes que la phrase occupe (`box-decoration-break: clone` empêche le fond de se couper bizarrement au retour à la ligne), texte toujours lisible.
+
+**Ouvert** : rien de nouveau.
+
+---
+
+## 2026-08-19 (suite) — Système typographique réduit à 2 polices (Merienda + Inter)
+
+**Contexte** : demande explicite — le wordmark "KumpaX" du header en Merienda (gras), et pour le reste du texte un contraste entre exactement 2 polices ("pas de 3 polices"), avec une bonne hiérarchie titres/sous-titres/paragraphes.
+
+**Décision** : Merienda réservée aux plus gros titres (H1/H2) + au wordmark du header, toujours en gras — c'est la police "de marque", faite pour se remarquer. Inter pour absolument tout le reste (H3/H4, paragraphes, UI/boutons/nav/labels) — neutre, très lisible même en petit. Outfit, Fraunces et Lora (chargées mais de moins en moins utilisées au fil des sessions précédentes) sont retirées : elles auraient fait une 3e/4e police, contrairement à la demande.
+
+**Fait** :
+- `src/styles/fonts.css` : import Google Fonts réduit à `Merienda` + `Inter` (axe `wght` étendu à 100..900 sur Inter, normal + italique, pour couvrir tous les poids Tailwind utilisés — `font-medium` à `font-black` — qui pointaient auparavant vers Outfit).
+- `src/styles/theme.css` : `--font-ui` repointée sur `"Inter"` (au lieu d'Outfit) ; `--font-accent`/`--font-signature` (Fraunces/Lora) supprimées, plus référencées nulle part dans le code. `h3`/`h4` basculés de `--font-title` vers `--font-ui` (Inter) — seuls h1/h2 restent en Merienda, pour un vrai contraste titres/sous-titres plutôt qu'une police de marque appliquée uniformément à 4 niveaux.
+- `src/app/App.tsx` : composant `Logo` — le span "KumpaX" passe de `var(--font-ui)` à `var(--font-title)` (déjà en `font-black`/900, donc déjà gras).
+- `guidelines/Guidelines.md` §4, `ATTRIBUTIONS.md` : mis à jour pour documenter le système à 2 polices (au lieu de 5 rôles).
+
+**Vérifié en conditions réelles** : `npm run build` sans erreur. `npm run dev` + `browse` (gstack) : logo "KumpaX" et H1 du hero en Merienda gras confirmés visuellement (desktop 1440px et mobile 390px) ; H2 "Pour KumpaX" en Merienda avec ses 3 cartes H3 ("Expertise technologique" etc.) bien en Inter en dessous — contraste titres/sous-titres net et lisible aux deux tailles testées.
+
+**Ouvert** : rien de nouveau — reste de `docs/AUDIT.md` §7 inchangé.
+
+---
+
+## 2026-08-19 — Bandeaux obliques : retrait de la couture avant Contact, couture Odoo collée à la section
+
+**Contexte** : deux retours utilisateur sur les coutures posées la veille (suite 10 de 2026-08-18).
+
+**Fait** :
+1. **Couture avant Contact retirée** — jugée superflue (`SEAM_STYLES[4]` supprimé, 5e entrée de `t.seams` retirée dans `fr.ts`/`en.ts`, classe CSS `.seam-5-marquee-track` retirée de `tailwind.css`, appel `<SeamBanner>` retiré d'`App.tsx`). La section Contact est revenue à son état d'avant les coutures (transition simple, sans bandeau).
+2. **Couture avant "Intégration Odoo" collée à la section** — l'utilisateur a remarqué un écart visible entre le bas du bandeau et le début de la section Odoo (capture `D:\img_dsc\last_bann.png` en référence). Cause n°1 : le conteneur du bandeau (`SeamBanner`) a une hauteur fixe de 134px alors que le ruban + son feuillet d'écho n'occupent que les ~96 premiers pixels, laissant 38px de vide en bas avant la section suivante. Ajout d'une prop `heightPx` optionnelle à `SeamBanner` (134 par défaut), utilisée à 96 uniquement pour cette couture — corrige ce cas précis sans toucher à l'espace au-dessus du bandeau (l'utilisateur a explicitement dit qu'il était suffisant) ni aux 3 autres coutures.
+   - **Persistant après ce premier correctif** : l'utilisateur signale toujours un léger espace. Vérification au pixel près (`getBoundingClientRect`) : l'écart de mise en page entre le conteneur et la section suivante est exactement 0px. Le résidu visible vient d'ailleurs — un ruban **incliné** ne touche pas le bas de son conteneur de façon uniforme sur toute sa largeur (une extrémité remonte, l'autre descend, d'environ ±largeur/2 × sin(angle) — jusqu'à ~40px de plus à 1920px de large pour 1,8°). Corrigé en ajoutant une prop `glueBottomColor` à `SeamBanner` : un rectangle plein (non incliné) de la couleur de la section suivante, peint en dessous du ruban/écho, qui comble tout écart résiduel quelle que soit la largeur d'écran — utilisée uniquement sur cette couture avec `#080C1E` (couleur de fond de la section Odoo).
+
+**Vérifié** : `npm run build` passe à chaque itération. `browse` (gstack) : écart de 0px confirmé via `getBoundingClientRect` avant le 2e correctif ; après le 2e correctif, transition testée sans aucun liseré visible à 1920px (cas le plus défavorable) et à 390px (mobile) ; section Contact revérifiée sans bandeau.
+
+**Ouvert** : inchangé depuis la suite 10 (sort de "Domaines d'expertise"/"Impact", qui restent sans couture dédiée).
+
+---
+
+## 2026-08-18 (suite 10) — Bandeaux obliques typographiques entre les segments (implémentation réelle)
+
+**Contexte** : suite des sessions "KumpaX Separations" (canvas de design, suites précédentes) — l'utilisateur a partagé un fichier de référence externe (`D:\img_dsc\KumpaX Solutions v3.dc.html`, hors dépôt) réalisant déjà la piste "bandeau oblique typographique" avec du vrai contenu (pas des squelettes) et une géométrie de ruban correcte (contrairement à ma première tentative). Après une itération sur la maquette pour ajouter un effet "3D" (second feuillet empilé derrière chaque ruban, validé par capture d'écran), l'utilisateur a demandé l'implémentation réelle sur `App.tsx`.
+
+**Décision de portée non explicitement tranchée par l'utilisateur, prise ici** : le brief ("01→04 puis Prestations et Contact, 5 coutures") ne mentionne pas les sections "Domaines d'expertise" et "Impact / chiffres clés", qui existent pourtant entre Solutions→Prestations et Prestations→Contact dans le site réel. Plutôt que de casser l'invariant "le bandeau annonce le segment qui suit vraiment" (ce qui aurait été le cas en plaçant une couture directement après KumpaCard en annonçant "Prestations" alors que "Domaines d'expertise" suit en réalité), les 2 coutures de fin ont été repositionnées : couture 4 entre "Domaines d'expertise" et "Prestations" (Odoo), couture 5 entre "Impact" et "Contact". "Domaines d'expertise" et "Impact" n'ont pas de couture dédiée (non demandé) et gardent leur transition actuelle inchangée. À revoir si l'utilisateur voulait autre chose (ex. supprimer/fusionner ces 2 sections).
+
+**Fait** :
+- `src/app/App.tsx` : nouveau composant `SeamBanner` (bandeau oblique + feuillet d'écho 3D + marquee) et constante `SEAM_STYLES` (angle/fond/couleurs par couture, langue-agnostique). Import de `Fragment` ajouté (nécessaire pour retourner un couple `<div produit> + <SeamBanner>` depuis `products.map` avec une seule clé). 5 instances posées : 3 à l'intérieur de la boucle `products.map` (entre Store/VisitApp/MaxImmo/KumpaCard), 2 entre sections (`</section id="expertise">` → couture 4 → `<section id="services">`, et `</section id="impact">` → couture 5 → `<section id="contact">`).
+- `src/i18n/fr.ts`/`en.ts` : nouvelle clé `seams` (tableau de 5 `{ keywords: string[] }`, 3 mots-clés par couture) — texte affiché par le marquee, traduit comme le reste du site.
+- `src/styles/tailwind.css` : classes `.seam-marquee-track` + `.seam-1-marquee-track` à `.seam-5-marquee-track` (durée fixe par couture en CSS plutôt qu'une custom property inline — une inline aurait une spécificité plus forte que la media query mobile et l'empêcherait de s'appliquer), media query `max-width:767px` qui uniformise toutes les coutures à 120s (bande plus courte en mobile, même vitesse de défilement → boucle plus rapide), et ajout au bloc `prefers-reduced-motion: reduce` existant (`.seam-marquee-track{animation:none}`, `.seam-marquee-duplicate{display:none}` — contrairement au marquee de logos existant, pas de `flex-wrap` en repli : un bandeau oblique de hauteur fixe ne peut pas accueillir du texte multi-ligne sans casser la mise en page).
+
+**Vérifié en conditions réelles** : `npm run build` (typecheck i18n + vite build) passe. `npm run dev` + `browse` (gstack) : les 5 coutures inspectées individuellement en zoom (1440px) — géométrie propre, feuillet d'écho visible, texte/diamants corrects, chaque couture annonce bien la section qui suit immédiatement dans le DOM. Testé à 390px (mobile) : pas d'artefact de coin (la marge géométrique validée sur la maquette est encore plus confortable à largeur réduite). `animationDuration` calculé confirmé à `120s` sous 767px via `getComputedStyle`. Règles `prefers-reduced-motion` confirmées présentes dans le CSS de prod buildé (`grep` sur `dist/assets/*.css`). Bascule FR→EN vérifiée sur une couture (texte traduit affiché correctement). Serveur dev arrêté après vérification.
+
+**Ouvert** : le sort de "Domaines d'expertise" et "Impact" (voir décision de portée ci-dessus) — actuellement inchangés, sans couture. Reste de `docs/AUDIT.md` §7 inchangé (git init, téléphone/liens sociaux placeholder, `og:image`, title/description résidus Figma Make, favicon absent).
+
+---
+
+## 2026-08-18 (suite 9) — Internationalisation FR/EN (provider maison typé)
+
+**Contexte** : demande explicite avec spec précise — provider maison typé (`fr.ts` source de vérité, `en.ts: typeof fr` pour qu'une clé manquante casse le build), migration de toutes les chaînes hors `App.tsx`, sélecteur segmenté FR|EN dans le header, persistance + hreflang, critères d'acceptation. Question posée avant implémentation sur la seule zone non tranchée par la spec : la stratégie d'URL pour `hreflang` (le site n'a pas de routeur). Réponse retenue : **toggle client simple, hreflang minimal** (pas de nouvelle URL par langue — voir plus bas).
+
+**Fait** :
+- `src/i18n/fr.ts` : source de vérité, ~300 clés couvrant tout le texte visible d'`App.tsx` (nav, hero + carte Afrique, section confiance, timeline "Notre approche", 4 produits + leurs mock UI (contenu de démo inclus — tables, statuts, noms d'exemple), domaines d'expertise, section Odoo, chiffres clés, formulaire de contact + succès/erreurs, footer, aria-labels, sélecteur de langue).
+- `src/i18n/en.ts` : traduction complète, typée `const en: typeof fr = {...}`. Les identifiants internes non traduisibles (ex. `status: "paid"/"pending"/"late"` utilisés pour choisir la couleur du badge MaxImmo) restent identiques dans les deux fichiers ; seul le texte affiché (`statusLabels`) change.
+- `tsconfig.i18n.json` (nouveau, racine) : type-check strict scopé à `src/i18n/fr.ts`+`en.ts` uniquement — **décision volontaire** de ne pas étendre le type-checking au reste de l'app (jamais type-checkée, aucun `@types/react` installé) pour ne pas risquer de casser le build sur des erreurs de types préexistantes et sans rapport avec l'i18n.
+- `package.json` : nouveau script `typecheck:i18n` (`tsc -p tsconfig.i18n.json`), `build` devient `npm run typecheck:i18n && vite build` — une clé manquante dans `en.ts` fait donc échouer `npm run build` avec un code de sortie non nul. `typescript` ajouté en devDependency (absente du projet jusqu'ici).
+- `src/i18n/LocaleProvider.tsx` : contexte React (`useLocale()` → `{ locale, setLocale, t }`), monté dans `src/main.tsx` autour d'`<App />`. Persistance dans `localStorage` (clé `kumpax-locale`, défaut `"fr"`), synchronise `document.documentElement.lang` à chaque changement.
+- `src/app/App.tsx` : réécriture complète pour consommer `t` au lieu de littéraux — plus aucune chaîne française en dur (vérifié par grep, y compris dans les 4 composants mock UI qui reçoivent désormais leur tranche de traduction en prop). Les tableaux de données (`PRODUCTS_BASE`, `TRUST_ICONS`, `DOMAIN_ICONS`, `IMPACT_ICONS_VALUES`, `ODOO_SERVICE_ICONS`, `ODOO_MODULE_ICONS`) ne gardent que l'icône/couleur/id/nombre (langue-agnostique), fusionnés avec le texte traduit par index ou par id au rendu. Nouveau composant `LangSwitch` (sélecteur segmenté, dupliqué nav desktop + menu mobile).
+- `index.html` : `<html lang="en">` (résidu Figma Make) corrigé en `lang="fr"` (valeur par défaut avant hydratation ; mise à jour dynamique ensuite par `LocaleProvider`). `<link rel="alternate" hreflang="x-default">` ajouté, avec commentaire expliquant pourquoi pas de `hreflang="fr"`/`"en"` distincts (pas de routeur, une seule URL pour les deux langues — des hreflang pointant vers la même URL seraient ignorés par les moteurs de recherche).
+
+**Vérifié en conditions réelles** :
+- `npm run typecheck:i18n` seul : passe sans erreur.
+- Test de non-régression positif : suppression volontaire de `nav.contact` dans `en.ts` → `npm run typecheck:i18n` échoue avec `TS2741: Property 'contact' is missing...` ; `npm run build` complet hérite de l'échec (code de sortie 2). Clé restaurée, `npm run build` repasse au vert.
+- `npm run build` (état nominal) : passe, bundle généré sans erreur.
+- `npm run dev` + `browse` (gstack) : page FR par défaut (`<html lang="fr">`), clic sur "EN" → toute la page bascule (nav, hero, carte Afrique avec villes traduites, un produit avec son mock UI VisitApp entièrement traduit, formulaire de contact avec placeholders traduits, footer) sans rechargement ; `<html lang>` passe à `"en"` et `localStorage.kumpax-locale` à `"en"` ; **persistance confirmée** après `reload()` (repart bien en EN). Menu mobile (390×844) : sélecteur FR|EN présent et fonctionnel au même endroit que sur desktop. Aucune erreur console à aucune étape.
+
+**Doc** : `CLAUDE.md` (stack + nouvelle section structure décrivant `src/i18n/`), `docs/AUDIT.md` (ligne TypeScript du §2 mise à jour).
+
+**Critères d'acceptation** (pour référence future / validation) :
+1. `npm run build` échoue (code non nul) si `en.ts` n'a pas exactement les mêmes clés que `fr.ts` (testé, voir ci-dessus).
+2. Aucune chaîne de texte visible codée en dur en français ou anglais ne subsiste dans `App.tsx` (vérifié par grep sur les caractères accentués + mots français courants).
+3. Le sélecteur FR|EN est visible et cliquable dans le header, en version desktop et en menu mobile.
+4. Changer de langue met à jour l'intégralité du texte visible sur la page (nav, hero, les 4 sections produits et leurs mock UI, footer, formulaire) sans rechargement de page.
+5. Le choix de langue survit à un rafraîchissement de page (`localStorage`).
+6. `document.documentElement.lang` reflète toujours la langue active.
+7. `index.html` porte un tag `hreflang` cohérent avec l'absence de routage par langue (x-default uniquement — pas de `hreflang` mensonger pointant deux langues vers la même URL).
+
+**Ouvert** :
+- Le reste de l'app (`App.tsx`, `main.tsx`, etc.) n'est toujours pas type-checké — décision volontaire pour ce chantier, mais un futur passage à un vrai `tsconfig.json` app-wide (+ `@types/react`/`@types/react-dom`) reste une amélioration possible, hors périmètre ici.
+- Si une vraie stratégie SEO multilingue est souhaitée plus tard (indexation Google séparée par langue), il faudra revisiter le choix "toggle simple" retenu ici — cela demande un routeur (path-based `/en` recommandé) et une regénération de `hreflang` avec de vraies URLs distinctes, chantier plus lourd explicitement écarté cette fois.
+- Reste de `docs/AUDIT.md` §7 inchangé (git init, téléphone/liens sociaux placeholder, `og:image`, title/description résidus Figma Make, favicon absent).
+
+---
+
+## 2026-08-18 (suite 8) — Police de titre : essai Merienda à la place de Winky Sans
+
+**Contexte** : demande explicite de l'utilisateur d'essayer [Merienda](https://fonts.google.com/specimen/Merienda) (Google Fonts, variable, manuscrite/arrondie) comme police de titre à la place de Winky Sans (mise en place à la suite 6). Portée identique déjà tranchée à la suite 6 (rôle `--font-title`, tous les H1-H4) — pas de nouvelle question de portée, simple substitution de la famille de police sur l'infrastructure déjà en place.
+
+**Fait** :
+- `src/styles/fonts.css` : import Google Fonts remplacé (`Winky+Sans` → `Merienda:wght@300..900` ; Merienda n'a pas d'axe italique contrairement à Winky Sans, axe retiré en conséquence). Commentaire d'en-tête mis à jour.
+- `src/styles/theme.css` : `--font-title` pointe désormais vers `"Merienda", ui-serif, Georgia, serif` (pile de repli changée de sans-serif à serif — Merienda est une police à empattements/manuscrite, pas géométrique comme l'était Winky Sans). Les graisses par niveau (H1 800 / H2 700 / H3 600 / H4 500) inchangées, Merienda étant elle aussi un variable font sur le même axe `wght`.
+- `guidelines/Guidelines.md` §4 et `ATTRIBUTIONS.md` : références à "Winky Sans" remplacées par "Merienda".
+
+**Vérifié en conditions réelles** : `npm run build` sans erreur. `npm run dev` + `browse` (gstack, viewport 1440×900) : `getComputedStyle(h1).fontFamily` confirme `"Merienda, ui-serif, Georgia, serif"` ; screenshots du hero (H1) et de la section "Pour KumpaX" (H2 + cartes H3) confirmant le rendu manuscrit/arrondi caractéristique de Merienda sur les trois niveaux.
+
+**Ouvert** : choix final entre Winky Sans et Merienda (ou une autre piste) toujours à l'appréciation de l'utilisateur — considérer ceci comme un essai, pas une décision figée.
+
+---
+
+## 2026-08-18 (suite 7) — Agrandissement des textes courants (paragraphes) sur desktop
+
+**Contexte** : retour utilisateur que le texte "simple" (paragraphes hors titres) paraissait petit sur ordinateur.
+
+**Fait** — dans `src/app/App.tsx`, ajout d'une graisse/taille responsive (`md:`/`lg:` selon le cas) sur les paragraphes de corps de texte, sans toucher aux titres, badges, boutons ni labels :
+- Paragraphes d'intro de section (sous-texte hero, intros "Pour KumpaX"/"Notre approche"/"Solutions"/"Domaines d'expertise"/Odoo/Contact) : `text-base` → `text-base md:text-lg` (16px → 18px à partir de 768px).
+- Description de chaque produit (section Solutions) et items de la liste de fonctionnalités associée : `text-base`/`text-sm` → `+ md:text-lg`/`+ md:text-base`.
+- Textes secondaires en carte (taglines "Pour KumpaX", descriptions timeline "Notre approche", descriptions "Domaines d'expertise") : `text-sm` → `text-sm md:text-base`.
+- Description de la timeline "Notre approche" en version desktop horizontale (`lg:block`), qui était en `text-xs` (12px, trop petit) : → `text-xs lg:text-sm`.
+
+Mobile inchangé (les breakpoints `md`/`lg` ne s'appliquent qu'à partir de 768px/1024px) — seul l'affichage desktop est concerné, conformément à la demande.
+
+**Vérifié** : `npm run build` sans erreur ; rendu vérifié visuellement via `browse` (gstack) en viewport 1440×900 sur le hero et la section Solutions — texte nettement plus lisible, aucun débordement ni régression de mise en page (listes de fonctionnalités, cartes produit, mockups UI à droite du texte restent alignés).
+
+**Ouvert** : le reste des textes très secondaires (badges, footer, mentions légales, infos de contact `text-sm`) volontairement laissé inchangé — périmètre limité au texte de lecture principal. À revoir si l'utilisateur juge que d'autres zones restent trop petites.
+
+---
+
+## 2026-08-18 (suite 6) — Police de titre remplacée par Winky Sans (H1 à H4)
+
+**Contexte** : demande explicite de l'utilisateur d'utiliser [Winky Sans](https://fonts.google.com/specimen/Winky+Sans) (Google Fonts, variable) comme police des titres, "et ses différentes déclinaisons". Question posée avant modification pour clarifier la portée (`AskUserQuestion`) : H1/H2 uniquement (remplaçant Fraunces, rôle `--font-accent`) ou tous les titres H1-H4 (remplaçant aussi Outfit sur H3/H4). L'utilisateur a choisi la portée large.
+
+**Fait** :
+- `src/styles/fonts.css` : ajout de l'import Google Fonts pour Winky Sans, variable complet (`ital,wght@0,300..900;1,300..900`), à côté des imports existants (Outfit, Inter, Fraunces, Lora — tous conservés).
+- `src/styles/theme.css` : nouvelle variable `--font-title: "Winky Sans", ...` (déclarée dans `:root` et réexposée dans `@theme inline`, même schéma que les autres rôles). Les règles `h1`/`h2`/`h3`/`h4` de `@layer base` pointent désormais toutes vers `--font-title`, avec une graisse différente par niveau comme déclinaison du variable font (H1 800, H2 700, H3 600, H4 500) — ces graisses ne s'appliquent que là où `App.tsx` n'impose pas déjà une classe Tailwind `font-bold`/`font-semibold` explicite (la plupart des titres du fichier en ont une, qui prime naturellement sur la règle de base ; vérifié que cela reste cohérent visuellement, cf. section Vérifié).
+- `--font-accent` (Fraunces) et `--font-ui` (Outfit) restent définis mais ne sont plus utilisés par les H1-H4 : Fraunces reste disponible pour un usage ponctuel hors titres (citations courtes, comme documenté dans Guidelines.md), Outfit reste la police UI (nav, boutons, labels, badges).
+- `guidelines/Guidelines.md` §4 (Typographie) : passé de 4 à 5 rôles de police documentés, rôle `--font-title` ajouté en tête, description de `--font-accent` recentrée sur son usage résiduel (citations, plus les titres).
+- `ATTRIBUTIONS.md` : liste des polices Google Fonts mise à jour (Winky Sans ajoutée ; Fraunces et Lora, absentes de la liste depuis leur introduction, ajoutées au passage — écart préexistant, non lié à ce changement, corrigé ici).
+
+**Vérifié en conditions réelles** : `npm run dev` lancé en local (port 5183), page ouverte via `browse` (gstack) — screenshots du hero (H1) et de la section "Pour KumpaX" (H2) confirmant le rendu Winky Sans (lettrage rond et distinctif, net contraste avec Outfit sur la nav). Vérification JS complémentaire (`getComputedStyle`) sur H1/H2/H3 : les trois retournent bien `"Winky Sans", ui-sans-serif, system-ui, sans-serif` comme `font-family` calculée. Serveur dev arrêté après vérification.
+
+**Ouvert** : rien de nouveau côté formulaire/déploiement (inchangé depuis la suite 5). Reste de `docs/AUDIT.md` §7 inchangé (git init, téléphone/liens sociaux placeholder, `og:image`, title/description résidus Figma Make, favicon absent).
+
+---
+
+## 2026-08-18 (suite 5) — Formulaire de contact branché à Resend via une nouvelle API dédiée
+
+**Contexte** : demande explicite de brancher le formulaire de contact à un vrai service d'envoi (point 🔴 le plus urgent de `docs/AUDIT.md` §7 depuis le tout premier audit). Le projet n'ayant pas de backend, plusieurs options client-only ont été proposées (Web3Forms, Formspree, EmailJS) ; l'utilisateur a choisi **Resend**, avec le compte à créer plus tard de son côté — la demande explicite était de "prévoir déjà le nécessaire" pour qu'il ne reste plus qu'à brancher la clé.
+
+**Contrainte identifiée avant d'écrire du code** : Resend exige une clé API secrète côté serveur — l'appeler directement depuis le navigateur exposerait cette clé dans le bundle JS public (n'importe qui pourrait alors envoyer des emails depuis le compte Resend de l'utilisateur). Un simple `fetch` client-side, comme pour Web3Forms/Formspree, n'était donc pas une option pour Resend : il fallait un minimum de backend, ce que le projet n'avait jamais eu jusqu'ici (déploiement 100% statique nginx).
+
+**Fait — nouveau dossier `server/`, projet npm séparé et isolé du front** :
+- `server/index.js` : API Express minimale, un seul endpoint utile `POST /api/contact` (+ `GET /health` pour le healthcheck Docker). Validation serveur (nom/email/message obligatoires, regex email, longueurs max par champ), honeypot anti-spam (`website`, silencieusement ignoré s'il est rempli — réponse succès sans envoi, pour ne pas signaler au bot qu'il a été détecté), rate limiting en mémoire (5 requêtes/IP/10 min, `Map` simple — volume attendu trop faible pour justifier Redis). Envoi via le SDK officiel `resend`, avec `replyTo` = l'email du visiteur (répondre au mail reçu répond directement au lead) et `RESEND_FROM`/`CONTACT_TO` configurables par env var (défaut : adresse sandbox Resend qui fonctionne sans domaine vérifié, et `contact@kumpax.com`).
+- `server/package.json` (dépendances : `express`, `resend`, lockfile généré), `server/Dockerfile` (image `node:24-alpine`, `npm ci --omit=dev`), `server/.dockerignore`.
+
+**Fait — plomberie réseau, pour que le navigateur n'appelle jamais directement le port de l'API** :
+- `docker-compose.yml` : nouveau service `api` (build `./server`, jamais de port publié sur l'hôte, `env_file: .env`), `kumpax-landing` en dépend (`depends_on`).
+- `docker/nginx.conf` : nouvelle `location /api/` qui proxifie vers `http://api:3001/api/` (réseau interne docker compose) avec les en-têtes `X-Forwarded-*` habituels — le navigateur ne voit qu'une requête même origine, aucun CORS à gérer côté API.
+- `vite.config.ts` : proxy dev `/api` → `http://localhost:3001`, même chemin qu'en prod, pour que `npm run dev` fonctionne à l'identique en pointant vers une API lancée localement (`node server/index.js`).
+- `.env.example` (racine) documente `RESEND_API_KEY`/`RESEND_FROM`/`CONTACT_TO` ; `.gitignore` créé (le projet n'a pas encore de dépôt git, mais autant l'anticiper maintenant qu'un secret existe) et `.dockerignore` déjà à jour excluent `.env`.
+
+**Fait — `src/app/App.tsx`** :
+- `handleSubmit` devient async : `POST /api/contact` en JSON, gère 3 états explicites (`sending` → bouton en spinner `Loader2` + texte "Envoi en cours…" au lieu de "Envoyer le message" ; `submitError` → bannière rouge `role="alert"` au-dessus des champs si l'API répond une erreur ou est injoignable ; succès → écran de remerciement existant, inchangé). Plus aucun faux "Message envoyé !" silencieux comme avant.
+- Champ honeypot `website` ajouté à l'état du formulaire et au JSX (input positionné hors écran, `tabIndex={-1}`, `aria-hidden`, jamais `display:none` pour rester "visible" aux bots qui l'ignoreraient sinon).
+- `src/styles/tailwind.css` : `.animate-spin` (spinner du bouton) ajouté au bloc `prefers-reduced-motion` existant — même raison que `.map-connection`/`.map-ping` déjà présents (une boucle infinie accélérée à 0.01ms par le garde-fou global clignoterait au lieu d'être figée, leçon déjà tirée à la suite 11 du 2026-07-27).
+
+**Vérifié en conditions réelles** :
+- `node server/index.js` en local : `/health` → `{"status":"ok"}` ; `/api/contact` avec champs manquants/email invalide → 400 avec message clair ; honeypot rempli → 200 sans tentative d'envoi (log serveur confirmé) ; sans `RESEND_API_KEY` → 500 explicite (pas de crash au démarrage, message de log clair).
+- `npm run build` (front) passe sans erreur après les changements `App.tsx`/`tailwind.css`.
+- **Stack Docker complète** : `cp .env.example .env` (clé vide, valeurs par défaut) puis `docker compose up -d --build` → les 2 conteneurs (`api`, `kumpax-landing`) démarrent et passent `healthy` ; `curl http://localhost:8080/` → 200 ; `curl -X POST http://localhost:8080/api/contact` (via nginx, pas directement sur le port de l'API) → même réponse 500 "service non configuré" que le test direct, confirmant que le proxy `/api/` fonctionne bout en bout. Stack arrêtée (`docker compose down`) une fois la vérification faite, `.env` local laissé en place (valeurs vides, prêt à être complété).
+
+**Doc** : `CLAUDE.md` (nouvelle section "Formulaire de contact", stack/déploiement/points d'attention mis à jour), `docs/AUDIT.md` (§1, §2, §3, §4.1, §6, §7 mis à jour — le point 🔴 le plus ancien de l'audit passe de "Ouvert" à "Résolu (plomberie)", remplacé par un nouveau point 🔴 plus précis : fournir la clé), `README.md` (instructions dev/déploiement pour les 2 services).
+
+**Ouvert** : `RESEND_API_KEY` à fournir par l'utilisateur une fois le compte Resend créé (`.env`, jamais commis) ; `RESEND_FROM` à faire pointer vers un domaine `kumpax.com` vérifié avant une vraie mise en production (l'adresse sandbox actuelle suffit pour tester) ; reste de `docs/AUDIT.md` §7 inchangé (git init, téléphone/liens sociaux réels, `og:image`, title/description, favicon).
+
+---
+
+## 2026-08-18 (suite 4) — Nouvelle passe de vérification : doc toujours conforme, un résidu corrigé
+
+**Contexte** : demande explicite de mettre à jour toute la documentation.
+
+**Méthode** : re-vérification point par point de tout ce qu'affirment `CLAUDE.md`, `docs/AUDIT.md`, `README.md`, `ATTRIBUTIONS.md` contre l'état physique réel (pas de confiance aveugle dans la doc) : `ls` racine/`docker/`/`public/`, contenu de `index.html` (title/meta/OG/favicon), `grep TODO` sur `App.tsx` (6 occurrences), nombre de lignes d'`App.tsx` (1592), `vite.config.ts` (`figmaAssetResolver` toujours présent), `package-lock.json`/`docker/nginx.conf` toujours présents, `git status` (toujours aucun dépôt), `docker ps` (aucun conteneur `kumpax-landing`/`landingpage-*` actif).
+
+**Résultat : aucun écart entre la doc et le code physique.** Tout ce que `CLAUDE.md`/`docs/AUDIT.md`/`README.md`/`ATTRIBUTIONS.md` affirment reste exact — la passe d'alignement de la suite 3 (même jour) est bien celle qui a résorbé les derniers écarts.
+
+**Un résidu corrigé, hors périmètre `docs/`** : le commentaire au-dessus de la règle `h1`/`h2` dans `src/styles/theme.css` (`@layer base`) citait encore la police **"Moren"** comme accent de marque — décision abandonnée avant même la suite 3 (voir `Guidelines.md` §4, note historique : Moren écartée pour licence "Free For Personal Use" non commerciale, remplacée par **Fraunces**). Le code fonctionnel était déjà correct (`var(--font-accent)` → Fraunces, jamais Moren), seul le commentaire mentait sur la police réellement utilisée. Corrigé en "Fraunces". `npm run build` revérifié après coup (aucune régression, changement de commentaire uniquement).
+
+**Non modifié** : `CLAUDE.md`, `docs/AUDIT.md`, `README.md`, `ATTRIBUTIONS.md` — tous déjà exacts, aucune ligne à corriger.
+
+**Ouvert** : inchangé — voir `docs/AUDIT.md` §7 (formulaire de contact non fonctionnel toujours le point le plus urgent ; téléphone et 3 liens sociaux toujours en placeholder ; `og:image`/`twitter:image`, `<title>`/description résidus Figma Make, favicon absent, pas de dépôt git ; divergence Guidelines.md "hub + filiales" vs implémentation page unique toujours non tranchée).
+
+---
+
+## 2026-08-18 (suite 3) — Alignement d'`App.tsx` sur le design system (theme.css / fonts.css / Guidelines.md)
+
+**Contexte** : demande explicite de vérifier que le design system du hub KumpaX (tokens couleur/police dans `theme.css`/`fonts.css`, règles dans `guidelines/Guidelines.md`) est bien respecté dans `App.tsx` et le reste de `src/`, et de corriger les oublis (polices, radius, couleurs, états interactifs) sans toucher aux valeurs des tokens eux-mêmes.
+
+**Méthode** : lecture intégrale de `theme.css` (4 rôles de police `--font-ui`/`--font-body`/`--font-accent`/`--font-signature`, 9 tokens de couleur, `--radius-sm/md/lg/xl`, règles `@layer base` qui assignent déjà h1/h2→`--font-accent`, h3/h4/label/button→`--font-ui`, body/input→`--font-body`) et de `Guidelines.md` (§3 couleurs, §4 typographie, §5 radius, §6 composants/états). Puis recherche systématique (`grep`) dans `App.tsx` de tout `fontFamily` codé en dur, tout hex dupliquant un token, et tout `rounded-none`/bouton sans état focus/actif.
+
+**Écarts trouvés et corrigés dans `src/app/App.tsx`** :
+- **Tous les h1/h2 du fichier (8 titres) étaient forcés en Outfit par un `style={{ fontFamily: "'Outfit', sans-serif" }}` codé en dur**, qui écrasait la règle `@layer base` de `theme.css` assignant `--font-accent` (Fraunces) aux h1/h2 — contradiction directe avec Guidelines.md §4 ("h1/h2 portent l'accent élégant Fraunces"). Supprimé sur les 8 titres (Hero, "Pour KumpaX", "Notre approche", "Solutions", "Domaines d'expertise", "Intégration Odoo", "Notre impact en chiffres", "Parlons de votre projet") — la règle de base s'applique désormais, plus aucune police codée en dur sur un titre.
+- **5 h3 avaient le même style inline Outfit** — strictement redondant avec la règle `@layer base` (h3 = `--font-ui` = Outfit déjà), supprimé par cohérence/nettoyage, aucun changement visuel.
+- **~35 couleurs dupliquant exactement un token existant, codées en hex, dans les zones structurelles réelles** (navbar, hero, en-têtes de section, cartes produits, formulaire de contact, footer) — `#1234B0`→`primary`, `#080C1E`→`foreground`, `#F7F8FC`→`background`, `#EEF1FF`→`secondary`, remplacées par les classes Tailwind (`bg-primary`, `text-foreground`, etc.) déjà générées par le bloc `@theme inline` de `theme.css`. Certaines sections (Pour KumpaX, Notre approche, Domaines d'expertise, Impact) utilisaient déjà correctement ces classes — la dérive ne touchait que Hero, Solutions/Produits, une partie d'Odoo/Services, et Contact, désormais alignés sur le même système.
+- **Les hex codés en dur des mockups décoratifs (Logo SVG, `AfricaMapVisual`, mock UIs KumpaCard/VisitApp/MaxImmo/Store, charte couleur Odoo `#875A7B`/`#714B67`, couleur par produit `product.color`) ont été laissés tels quels**, conformément à la consigne explicite de l'utilisateur — vérifié qu'aucun résidu de token dupliqué ne subsiste hors de ces zones (`grep` final : tous les hex restants sont dans les composants de mock UI, avant le `return` du composant principal).
+- **Champs du formulaire de contact en `bg-white`** au lieu de `--input-background` (`#F0F2F8`) demandé par Guidelines.md §6 ("Champs avec fond `--input-background`") — corrigé sur les 6 champs (`bg-input-background`).
+- **États interactifs manquants** : `focus-visible:ring-2 focus-visible:ring-primary/40` + `active:scale-[0.98]` ajoutés sur les boutons/liens réels qui n'avaient que le survol (CTA nav, CTA hero primaire/secondaire, bouton "En savoir plus" par produit — anneau `ring-current` pour s'adapter à la couleur de chaque produit —, bouton submit du formulaire, bouton "Envoyer un autre message"), plus `disabled:opacity-50 disabled:pointer-events-none` sur les vrais `<button>` (aucun n'est actuellement désactivé dynamiquement, classes posées par anticipation comme l'exige Guidelines.md §6, sans ajouter de logique de désactivation qui n'existe pas encore).
+- **Non touché** : les valeurs des tokens elles-mêmes (`theme.css`/`fonts.css` intacts, comme demandé), le radius (`rounded-none` trouvé une fois dans `AfricaMapVisual` sur un calque de fond décoratif en pointillés sans coin visible — laissé), les hover déjà personnalisés en teinte plus foncée (`hover:bg-[#0F2A90]`, pas un doublon de token), les couleurs sans token correspondant (`#4B5163` du sous-titre hero — ne duplique aucun token existant).
+
+**Vérifié** : `npm run build` passe sans erreur après tous les changements ; `grep` final confirme zéro `fontFamily` codé en dur restant et zéro hex dupliquant un token hors des mockups décoratifs.
+
+**Non vérifié visuellement** : tentative de screenshot via `/browse` (Playwright headless) — échoue toujours, cette fois sur un exécutable Chromium manquant (`chrome-headless-shell.exe` introuvable dans `ms-playwright`), variante du blocage déjà rencontré aux suites 6/7/8/9/10 (`/browse` indisponible sur cette machine). Serveur `npm run dev` lancé et testé fonctionnel via `curl` (200 OK) avant d'être arrêté proprement en fin de session. Recommandé de confirmer visuellement en local (`npm run dev`) que les titres rendent bien en Fraunces (serif à empattements marqués) et non plus en Outfit (sans-serif géométrique).
+
+**Doc** : nouvelle ligne ✅ résolu ajoutée à `docs/AUDIT.md` §7 (aucune section §3.x dédiée aux tokens n'existait avant cette session — la dérive polices/couleurs n'avait jamais été documentée comme dette technique).
+
+**Ouvert** : vérification visuelle en attente (blocage `/browse`) ; reste de `docs/AUDIT.md` §7 inchangé par ailleurs (formulaire non fonctionnel toujours le point le plus urgent, `og:image`, favicon, etc.).
+
+---
+
+## 2026-08-18 (suite 2) — Nouvelle passe de vérification : doc toujours conforme au code physique
+
+**Contexte** : nouvelle demande de reprendre le contexte du projet par rapport au code physique et de le garder à jour dans `docs/` (probablement une nouvelle session sans mémoire des deux entrées précédentes du jour, celles-ci ayant déjà fait ce travail).
+
+**Méthode** : relecture des deux entrées précédentes du jour ci-dessous, puis re-vérification point par point sur le disque plutôt que de faire confiance à la doc : `ls` racine/`src/app`/`src/styles`/`public`, `package.json`, `index.html` (title/meta/OG), `grep TODO` sur `App.tsx`, présence de `docker/nginx.conf` et `package-lock.json`, `git status` (confirme toujours l'absence de dépôt), `docker ps`.
+
+**Résultat : aucun écart trouvé.** Tout ce qu'affirment `CLAUDE.md`, `docs/AUDIT.md` et les entrées précédentes de ce fichier correspond à l'état réel du code au moment de cette vérification :
+- `package-lock.json` présent à la racine (régénéré lors de la suite précédente).
+- `docker/nginx.conf` présent (recréé lors de la suite précédente).
+- `index.html` : `<title>` toujours "Premium SaaS Showcase Website" (résidu Figma Make anglais), `<meta name="description">` toujours l'ancienne description générique anglaise, `og:image`/`twitter:image` toujours commentés — seuls `og:title`/`og:description`/`twitter:title`/`twitter:description` sont déjà en français et à jour (KumpaX, Dakar).
+- `App.tsx` : 6 `TODO` confirmés (3 sur le téléphone placeholder — mock UI KumpaCard, section Contact, footer ; 3 sur les liens sociaux WhatsApp/Instagram/Facebook du footer).
+- Toujours aucun dépôt git (`git status` → `fatal: not a git repository`).
+- `guidelines/Guidelines.md` toujours le design system "hub KumpaX" (page mère + filiales, bilingue) décrit dans les entrées précédentes — toujours en décalage avec l'implémentation actuelle (page unique en français), non tranché.
+
+**Un point corrigé par rapport à la suite précédente** : celle-ci notait le conteneur `landingpage-kumpax-landing-1` "toujours en cours au moment de la rédaction" sur le port 8080, à arrêter si inutilisé. Vérifié via `docker ps` : **le conteneur ne tourne plus** (absent de la liste des conteneurs actifs de la machine) — soit arrêté entre-temps, soit la machine a redémarré. Aucune action nécessaire, le port 8080 est libre.
+
+**Aucune modification de code ni de doc de fond** : `CLAUDE.md`/`docs/AUDIT.md` restent corrects tels quels, seule cette entrée est ajoutée à `docs/HISTORIQUE.md` pour tracer l'échange.
+
+**Ouvert** : inchangé — voir `docs/AUDIT.md` §7 (formulaire de contact non fonctionnel toujours le point le plus urgent ; téléphone et 3 liens sociaux toujours en placeholder ; `og:image`/`twitter:image`, `<title>`/description résidus Figma Make, favicon absent, pas de dépôt git).
+
+---
+
+## 2026-08-18 (suite) — Premier lancement Docker réel : 2 blocages trouvés et corrigés
+
+**Contexte** : demande de lancer le projet avec Docker, avec autorisation explicite de tout régler en cas de souci. Aucun lancement Docker réel n'avait en fait jamais été effectué dans cette conversation malgré les mentions "testé en conditions réelles" dans `docs/AUDIT.md` (probablement vrai lors d'une session antérieure, mais l'état du dossier a depuis régressé sur deux points).
+
+**Blocage 1 — lockfile racine absent** (déjà repéré lors de la resynchronisation documentaire un peu plus tôt aujourd'hui, voir entrée ci-dessous) : `Dockerfile` fait `COPY package.json package-lock.json ./` puis `npm ci`, qui échouent sans lockfile. **Fait** : `npm i` à la racine pour régénérer `package-lock.json`.
+
+**Blocage 2 — `docker/nginx.conf` inexistant** (nouveau, pas détecté lors de la resynchronisation documentaire précédente car celle-ci n'avait pas vérifié le contenu du dossier `docker/` — seul son existence était supposée d'après `CLAUDE.md`) : le dossier `docker/` lui-même n'existait pas physiquement, alors que `Dockerfile`, `docker-compose.yml`, `README.md` et `CLAUDE.md` le référencent tous. `docker compose up --build` échouait sur `COPY docker/nginx.conf ...: not found`. **Fait** : recréé `docker/nginx.conf` en reprenant le comportement déjà documenté dans `CLAUDE.md` ("cache long sur `/assets/`, `index.html` jamais caché") — gzip activé, `location /assets/` en `Cache-Control: public, max-age=31536000, immutable`, `location = /index.html` en `no-cache`, fallback SPA `try_files $uri $uri/ /index.html` (pas de client-side routing actuellement dans `App.tsx`, mais un fallback SPA reste inoffensif et couvre une éventuelle évolution future), `robots.txt`/`favicon.ico` avec logs désactivés.
+
+**Vérifié en conditions réelles** : `docker compose up -d --build` réussit (build ~15s : `npm ci` 87 paquets, `vite build` → `dist/index.html` 2.5 kB, `dist/assets/*.css` 41 kB, `dist/assets/*.js` 225 kB) ; conteneur `landingpage-kumpax-landing-1` démarre et passe **`healthy`** (healthcheck `wget http://127.0.0.1/`) ; `curl -I http://localhost:8080/` → `200 OK`, `Cache-Control: no-cache` sur `index.html` ; `curl -I http://localhost:8080/assets/index-*.css` → `200 OK`, `Cache-Control: public, max-age=31536000, immutable` — les deux comportements de cache voulus sont bien actifs.
+
+**Décision** : le lockfile régénéré (`package-lock.json`) et le nouveau `docker/nginx.conf` sont laissés en place dans le dossier de travail (pas de dépôt git pour les "committer" formellement — voir `docs/AUDIT.md` §7, toujours ouvert).
+
+**Ouvert** : `docs/AUDIT.md` §7 — la ligne 🔴 "régénérer le lockfile" peut passer à résolu ; ajouter un nouveau point sur `docker/nginx.conf` qui avait disparu (à faire à la prochaine mise à jour de l'audit). Le conteneur tourne toujours sur le port 8080 au moment de la rédaction de cette entrée — à arrêter (`docker compose down`) si non utilisé, pour libérer le port.
+
+---
+
+## 2026-08-18 — Resynchronisation de la documentation sur l'état physique du code
+
+**Contexte** : demande explicite de reprendre le contexte du projet en le confrontant au code physique réel, et de garder ce contexte (CLAUDE.md), l'historique et les échanges de session dans les fichiers appropriés du dossier `docs/` (déjà existant depuis les sessions précédentes — `docs/AUDIT.md` et `docs/HISTORIQUE.md`).
+
+**Méthode** : relecture du dossier racine, de `src/`, `public/`, `index.html`, `package.json`, `vite.config.ts`, `guidelines/Guidelines.md`, `README.md`, `ATTRIBUTIONS.md`, et comparaison ligne à ligne avec `CLAUDE.md` et `docs/AUDIT.md`.
+
+**Écarts trouvés entre la doc et le code physique, corrigés dans `CLAUDE.md` et `docs/AUDIT.md`** :
+- **Lockfile racine disparu** : `CLAUDE.md` et `docs/AUDIT.md` affirmaient qu'un `package-lock.json` (généré le 2026-07-27) était présent. Vérification (`ls`, `Glob *lock*`) : **absent** — ni `package-lock.json` ni `pnpm-lock.yaml` à la racine, seul `node_modules/.package-lock.json` (fichier interne npm, pas le lockfile du projet) subsiste. Cause de la disparition non identifiée (pas de dépôt git pour retracer l'historique). Remonté en priorité 🔴 dans `docs/AUDIT.md` §7 — à régénérer via `npm i` avant tout déploiement.
+- **Dimensions du logo obsolètes dans la doc** : `CLAUDE.md` et `docs/AUDIT.md` citaient encore `public/kumpax-logo.png` à 375×285, alors que la suite 8 du 2026-08-12 (déjà consignée plus bas dans ce fichier) l'a recadré à 279×217. Vérifié par inspection réelle du fichier (`System.Drawing`, PowerShell) : **279×217 confirmé**. Corrigé aux deux endroits.
+- **`guidelines/Guidelines.md` n'est plus un template vierge** : `CLAUDE.md` le décrivait comme "jamais rempli", mais le fichier contient désormais un design system complet pour un concept de **hub KumpaX** (page mère de groupe redirigeant vers des filiales/produits comme KumpaStore, bilingue FR/EN, tokens couleur/typo, composants UI, formulaires). Ce document décrit une architecture différente de l'implémentation actuelle d'`App.tsx` (page unique, tout-en-un, en français uniquement, sans notion de filiales séparées ni de sélecteur de langue). Aucune modification de code n'a été faite sur ce point — signalé dans `CLAUDE.md` et `docs/AUDIT.md` §3 comme direction produit potentielle à clarifier avec l'utilisateur avant toute implémentation, pas comme une spec actuelle.
+
+**Non modifié (vérifié conforme à la doc existante)** : structure `src/` (`main.tsx`, `app/App.tsx` à 1604 lignes, `styles/`), absence de dépôt git, absence de `tsconfig.json`, `og:image`/`twitter:image` toujours commentés dans `index.html`, `<title>`/description toujours résidus Figma Make en anglais, favicon toujours absent, `vite.config.ts` toujours avec le plugin `figmaAssetResolver` résiduel pointant vers `src/assets` (dossier inexistant), `public/` contient bien `kumpax-logo.png`, `kumpax-logo-blue.png`, `robots.txt`, `sitemap.xml`.
+
+**Ouvert** : reste de `docs/AUDIT.md` §7 inchangé, plus le nouveau point 🔴 sur le lockfile manquant. La divergence entre `guidelines/Guidelines.md` (vision "hub + filiales" bilingue) et l'implémentation actuelle (page unique en français) n'a pas été tranchée — à clarifier avec l'utilisateur si une évolution structurelle du site est envisagée.
+
+---
+
+## 2026-08-12 (suite 10) — Odoo : "Notre approche" (4 étapes) passée en horizontal
+
+**Contexte** : dans la section "Intégration Odoo" (`#services`), le mini-bloc "Notre approche" (4 étapes) était une liste verticale coincée dans la colonne de gauche (moitié de largeur, à côté de la colonne "Modules Odoo maîtrisés"). Demande de le passer en horizontal, via `/frontend-design`.
+
+**Décision de layout** : passer les 4 étapes en horizontal *dans* la colonne à moitié largeur aurait cassé la lisibilité (libellés assez longs : "Audit et découverte des besoins", etc., dans ~280px de large avec 4 colonnes). Le bloc a donc été **sorti de la colonne "Services"** et replacé en **pleine largeur de section**, sous les deux colonnes Services/Modules, séparé par une bordure (`border-t border-white/[0.08]`) — cohérent avec le motif déjà utilisé ailleurs sur le site pour ce genre de séparation (ex. footer).
+
+**Fait (`src/app/App.tsx`, section `#services`)** :
+- Repris le motif visuel de la section "Notre approche" principale du site (`#approche`, timeline 6 étapes avec ligne + cercles numérotés) plutôt que d'inventer un nouveau style — cohérence avec le système déjà en place.
+- Grille `grid-cols-2 sm:grid-cols-4` (2×2 en mobile, 4 en ligne dès `sm:`), ligne de connexion horizontale (`left-[12.5%] right-[12.5%]`, calcul identique à la section principale mais pour 4 colonnes au lieu de 6) en dégradé de la teinte Odoo (`rgba(135,90,123,0.35)`) — line masquée en dessous de `sm:` pour ne pas casser visuellement le passage en grille 2×2.
+- Cercles numérotés (`w-10 h-10`, fond `#080C1E` identique au fond de section pour que la ligne passe visuellement derrière, bordure/texte `#875A7B` — couleur de marque Odoo déjà utilisée partout dans cette section) au lieu des petits cercles `w-6 h-6` alignés à gauche du texte.
+- Cascade `Reveal` (`delayMs={i * 100}`) réappliquée à chacune des 4 étapes, comme sur la section principale — cohérent avec le système d'animation du site (voir `docs/AUDIT.md` §3.0).
+
+**Vérifié** : `npm run build` passe sans erreur.
+
+**Non vérifié visuellement** : blocage `/browse` toujours en place — recommandé de confirmer en local via `npm run dev`, en particulier le rendu de la grille 2×2 en mobile (sans ligne de connexion) et le passage à 4 colonnes en `sm:`.
+
+**Ouvert** : vérification visuelle en attente ; reste de `docs/AUDIT.md` §7 inchangé.
+
+---
+
+## 2026-08-12 (suite 9) — Footer : ajout WhatsApp, Instagram, Facebook
+
+**Contexte** : l'icône Mail du footer paraissait isolée. Demande d'ajouter WhatsApp, Instagram et Facebook à côté.
+
+**Décision** : pas de vraies URLs disponibles (question posée explicitement) — l'utilisateur a choisi de les ajouter en placeholder `href="#"` avec un `TODO` par lien, comme pour le téléphone, plutôt que d'attendre les vraies informations. Différent de la session du 2026-07-27 où des liens sociaux `href="#"` similaires avaient été **retirés** car considérés comme des liens morts trompeurs — ici c'est un choix explicite et documenté de l'utilisateur, pas un oubli.
+
+**Fait (`src/app/App.tsx`)** :
+- Nouvel import `import { FaWhatsapp, FaInstagram, FaFacebook } from "react-icons/fa";` (icônes de marque authentiques, cohérent avec l'usage existant de `react-icons/si` pour les logos tech de la section "Domaines d'expertise" — déjà une dépendance du projet, pas de nouveau package).
+- 3 nouveaux boutons ajoutés dans le footer à côté de Mail, même style exact (`w-8 h-8 rounded-lg bg-white/[0.07]`, icône `text-white/45`, hover `bg-white/[0.14]`) — cohérence visuelle avec le bouton Mail existant.
+- Chacun avec `aria-label` (WhatsApp/Instagram/Facebook) et un commentaire `TODO` explicite juste au-dessus (même convention que le téléphone) indiquant quoi renseigner avant mise en production (URL wa.me pour WhatsApp, handle Instagram, page Facebook).
+
+**Vérifié** : `npm run build` passe sans erreur.
+
+**Doc** : `docs/AUDIT.md` §4.3 et §7 mis à jour (nouvelle ligne "Ouvert" pour les 3 TODO).
+
+**Ouvert** : les 3 vraies URLs sociales à fournir (comme le téléphone) ; reste de `docs/AUDIT.md` §7 inchangé.
+
+---
+
+## 2026-08-12 (suite 8) — Cause réelle du "trop d'espace" trouvée : marge invisible dans le PNG
+
+**Contexte** : l'utilisateur restait insatisfait de l'espace entre le logo et "KumpaX" malgré 2 réductions successives du `gap` CSS (suites 6 et 7). Avant de réduire le gap une 3e fois à l'aveugle, investigation de la cause réelle.
+
+**Root cause trouvée** : le fichier `kumpax-logo.png` fourni par l'utilisateur a une **marge transparente importante intégrée au PNG**, pas centrée — mesurée par inspection programmatique des pixels (bounding box des pixels non-transparents sur un canvas de 375×285) : 56px de marge à gauche, **46px à droite**, 36px en haut, 38px en bas. Avec `object-contain` sur une image `h-11 w-auto`, cette marge invisible est rendue proportionnellement (~7px de vide à droite du mark, en plus du `gap` CSS) — donc réduire le `gap` seul ne pouvait pas suffire, l'essentiel de l'espace perçu venait de l'image elle-même, pas du CSS.
+
+**Fait** : les deux fichiers `public/kumpax-logo.png` et `public/kumpax-logo-blue.png` ont été **recadrés sur leur silhouette visible** (bounding box des pixels avec alpha>10, +3px de marge de sécurité pour l'anti-aliasing) via un script PowerShell/`System.Drawing` — canvas réduit de 375×285 à **279×217** pour les deux fichiers (bbox identique, confirmant que c'est bien le même tracé de base). Le `gap-1` du composant `Logo` n'a pas été retouché dans cette entrée : maintenant que l'image n'a plus de marge cachée, ce même `gap-1` produit un résultat visuellement bien plus serré qu'avant sans qu'il ait changé.
+
+**Vérifié** : `npm run build` passe sans erreur ; image recadrée inspectée visuellement (silhouette bien collée aux bords du fichier, plus de marge blanche/transparente visible).
+
+**Non vérifié visuellement dans le navigateur** : blocage `/browse` toujours en place (voir suite 6) — recommandé de confirmer en local via `npm run dev` que l'espace logo/texte convient enfin ; si ce n'est toujours pas assez serré, le `gap-1` (4px) actuel est désormais le seul levier restant (l'image elle-même est déjà rognée au plus près).
+
+**Ouvert** : vérification visuelle en attente ; reste de `docs/AUDIT.md` §7 inchangé.
+
+---
+
+## 2026-08-12 (suite 7) — Header encore plus collé, footer en bleu-blanc (remplace le noir-blanc)
+
+**Contexte** : ajustement de la suite précédente — le `gap-1.5` du header n'était visiblement pas assez serré, et pour le footer l'utilisateur préfère finalement une version **bleu-blanc** du logo plutôt que noir-blanc (générée à la suite précédente). Passage par le skill `/frontend-design` comme demandé.
+
+**Fait (`src/app/App.tsx`, composant `Logo`)** :
+- `gap-1.5` → **`gap-1`** (4px) entre le mark et "KumpaX" — encore plus resserré.
+- `light` pointe maintenant vers **`/kumpax-logo-blue.png`** au lieu de `/kumpax-logo-mono.png` pour le footer.
+
+**Fait — nouveau fichier `public/kumpax-logo-blue.png`, remplace `kumpax-logo-mono.png` (supprimé)** : même technique de contraste étiré par luminance que la version noir-blanc précédente (script PowerShell/`System.Drawing`, deux passes min/max puis remap), mais au lieu d'interpoler vers du gris/noir achromatique, chaque pixel est interpolé entre le **bleu de marque `#3B5BFF`** (luminance basse d'origine) et **blanc** (luminance haute d'origine) — garde une teinte de marque reconnaissable tout en assurant un bon contraste sur le fond très sombre du footer (`#080C1E`).
+
+**Vérifié** : `npm run build` passe sans erreur.
+
+**Non vérifié visuellement** : le blocage `/browse` (politique Application Control de la machine, voir suite 6) n'a pas été retenté — toujours recommandé de valider en local via `npm run dev`.
+
+**Ouvert** : vérification visuelle en attente ; reste de `docs/AUDIT.md` §7 inchangé.
+
+---
+
+## 2026-08-12 (suite 6) — Header : logo agrandi et rapproché du texte ; footer : logo noir-blanc agrandi
+
+**Contexte** : 3 demandes — rapprocher le logo et le texte "KumpaX" dans le header, agrandir le logo (quitte à retoucher le header en général), et sur le footer utiliser une version noir-blanc du logo (pas noir-bleu) en plus grand. Passage par le skill `/frontend-design` pour la partie header, comme demandé explicitement ("en tant qu'expert").
+
+**Fait — nouveau fichier `public/kumpax-logo-mono.png`** : le logo couleur (navy + bleu) a une plage de luminance étroite et sombre (min ≈8/255, max ≈69/255 sur les pixels visibles — même les zones "bleues" sont assez sombres), donc une simple désaturation en niveaux de gris serait restée quasi invisible sur le fond très sombre du footer (`#080C1E`). Généré à la place une version à **contraste étiré** : la luminance de chaque pixel est renormalisée pour occuper toute la plage 0–255 (script PowerShell/.NET, `System.Drawing`, deux passes : min/max puis remap), ce qui donne un vrai dégradé noir→blanc avec un blanc qui ressort nettement sur fond sombre, plutôt que le navy/bleu d'origine peu lisible en l'état.
+
+**Fait (`src/app/App.tsx`, composant `Logo`)** :
+- `gap-2.5` → **`gap-1.5`** entre le mark et le texte "KumpaX" (rapprochement demandé).
+- Taille du mark : passée d'un carré fixe `w-8 h-8` (32px) à `h-11 w-auto` (44px, header) — l'image garde son ratio naturel (375×285) au lieu d'être contrainte dans un carré, qui la faisait paraître plus petite qu'elle ne l'est.
+- `light` détermine maintenant aussi **la source de l'image** (`kumpax-logo.png` en couleur pour le header, `kumpax-logo-mono.png` en noir-blanc pour le footer) — pas seulement la couleur du texte comme avant.
+- Taille du mark en mode `light` (footer) : **`h-14`** (56px) — nettement plus grand que le header, comme demandé.
+- Texte "KumpaX" : taille montée de `1.05rem` à `1.3rem` pour rester proportionné au mark agrandi (ajustement d'ensemble du header, cohérent avec la demande de retoucher le header si besoin).
+
+**Fait (header, `App.tsx`)** : hauteur de la navbar `h-16` (64px) → **`h-20`** (80px) pour donner de l'air au mark agrandi (44px) ; `padding-top` du hero (`pt-16` → `pt-20`) ajusté en conséquence pour rester calé sous la navbar fixe désormais plus haute.
+
+**Non vérifié visuellement** : tentative de captures d'écran via le skill `/browse` (Chromium headless) — bloquée par une **politique Application Control de la machine** qui refuse d'exécuter `browse.exe` (`"An Application Control policy has blocked this file"`, confirmé via PowerShell), en plus d'un souci de permissions similaire côté Git Bash. Recommandé de vérifier en local via `npm run dev`, en particulier : l'équilibre visuel du header à la nouvelle hauteur, le rendu du logo noir-blanc sur le fond très sombre du footer, et que rien ne déborde en mobile (menu burger).
+
+**Vérifié** : `npm run build` passe sans erreur.
+
+**Ouvert** : vérification visuelle en attente (cf. ci-dessus) ; reste de `docs/AUDIT.md` §7 inchangé.
+
+---
+
+## 2026-08-12 (suite 5) — Correctifs logo : texte en graisse plus épaisse, fond retiré
+
+**Fait (`src/app/App.tsx`, composant `Logo`)** : le texte "KumpaX" à côté du mark passe de `font-bold` (700) à **`font-black`** (900, disponible dans `fonts.css` pour Outfit) — écriture plus épaisse, comme demandé.
+
+**Fait (`public/kumpax-logo.png`)** : le fichier fourni par l'utilisateur avait un fond **blanc opaque intégré au PNG** (canal alpha présent mais figé à 255 partout, vérifié par inspection programmatique des pixels — pas un simple fond transparent mal exploité). Retraité via un script PowerShell/.NET (`System.Drawing`) : pour chaque pixel, nouvel alpha = `255 - min(R,G,B)` puis dé-prémultiplication de la couleur (technique standard pour retirer un fond blanc d'un visuel anti-aliasé dessiné dessus) — le blanc pur devient totalement transparent, les traits bleu/marine du logo gardent leur couleur avec un anti-aliasing propre sur les bords. Vérifié après coup : les 4 coins et le centre de l'image sont bien à `alpha=0`.
+
+**Vérifié** : `npm run build` passe sans erreur.
+
+**Ouvert** : identique à `docs/AUDIT.md` §7 — rien de nouveau.
+
+---
+
+## 2026-08-12 (suite 4) — Refresh complet de la documentation
+
+**Contexte** : demande explicite de mettre à jour toute la documentation, après les 3 sessions précédentes du jour (hero/logo/téléphone/équipe, alignement Sénégal, correction CLAUDE.md).
+
+**Fait** : relecture complète de `README.md`, `ATTRIBUTIONS.md`, `CLAUDE.md`, `docs/AUDIT.md` contre l'état réel du code.
+- `README.md` : déjà à jour (mentionnait déjà les 4 pays de présence, dont le Sénégal — pas de changement nécessaire).
+- `ATTRIBUTIONS.md` : corrigé — affirmait encore "plus aucune image ne subsiste dans le dépôt", devenu faux depuis l'ajout de `public/kumpax-logo.png` (2026-08-12). Précisé que ce logo est une ressource propriétaire KumpaX fournie par l'utilisateur, pas un asset tiers — aucune attribution requise.
+- `CLAUDE.md` (point 4) et `docs/AUDIT.md` (§4.2) : corrigés — affirmaient encore "aucune image de marque adaptée dans le projet" pour justifier l'absence d'`og:image`. Mis à jour : le logo existe désormais mais fait 375×285 (vérifié via les en-têtes IHDR du PNG), pas au format 1200×630 attendu pour un partage social — l'image dédiée reste donc à fournir, mais pour une raison différente (format inadapté, pas absence totale d'image).
+- `docs/AUDIT.md` : date de dernière mise à jour actualisée.
+
+**Vérifié** : uniquement de la documentation modifiée dans cette entrée — aucun fichier source touché, pas de build nécessaire.
+
+**Ouvert** : identique à `docs/AUDIT.md` §7 — rien de nouveau.
+
+---
+
+## 2026-08-12 (suite 3) — Confirmation : l'entreprise est basée à Dakar
+
+**Fait (`CLAUDE.md`, § Vue d'ensemble)** : l'utilisateur a confirmé que l'entreprise est réellement basée à Dakar (Sénégal) — le point laissé en suspens en fin de session précédente est donc tranché. Ligne corrigée : "entreprise basée à Yaoundé (Cameroun)" → **"entreprise basée à Dakar (Sénégal)"**.
+
+**Fait aussi (`index.html`)** : recherche complémentaire dans tout le projet (hors `docs/`, où l'historique garde volontairement les mentions passées) qui a révélé 2 dernières occurrences oubliées — les meta `og:description` et `twitter:description` mentionnaient encore "à Yaoundé et dans toute l'Afrique de l'Ouest et centrale". Corrigées en "à Dakar et dans toute l'Afrique de l'Ouest et centrale".
+
+**Vérifié** : `npm run build` passe ; recherche de "Yaoundé"/"Cameroun" sur tout le projet (hors `node_modules`) ne renvoie plus que des mentions historiques dans `docs/HISTORIQUE.md`/`docs/AUDIT.md` (traçabilité intentionnelle) — plus aucune trace dans le code ou `CLAUDE.md`.
+
+**Doc** : `docs/AUDIT.md` §4.5 complété pour noter que ce dernier point est également résolu.
+
+---
+
+## 2026-08-12 (suite 2) — Alignement de l'incohérence géographique sur le hero (Sénégal)
+
+**Contexte** : suite directe de l'entrée précédente — l'utilisateur a demandé d'aligner l'adresse de la section Contact sur le Sénégal (plutôt que l'inverse) pour résoudre l'incohérence géographique signalée en fin de session précédente.
+
+**Fait (`src/app/App.tsx`)** : l'adresse de la section Contact passe de **"Yaoundé, Cameroun"** à **"Dakar, Sénégal"** — cohérent avec le badge HQ de la carte hero ("KumpaX · Sénégal") et le téléphone au format sénégalais. Plus aucune occurrence de "Yaoundé"/"Cameroun" dans `src/` (vérifié par recherche).
+
+**Signalé, non modifié** : `CLAUDE.md` (§ Vue d'ensemble, première ligne) décrit toujours KumpaX comme "entreprise basée à Yaoundé (Cameroun)" — c'est une affirmation sur l'entreprise réelle, distincte du contenu de la page elle-même, donc **non touchée** par cet alignement qui portait explicitement sur le contenu affiché. À clarifier avec l'utilisateur si cette ligne doit aussi changer, ou si le siège réel diverge volontairement de ce qui est montré sur le site.
+
+**Vérifié** : `npm run build` passe sans erreur.
+
+**Doc** : `docs/AUDIT.md` §4.5 marqué résolu (avec la remarque ci-dessus sur `CLAUDE.md`) ; §7 : ligne "Trancher l'incohérence..." retirée des points ouverts, ajoutée aux ✅ Fait.
+
+**Ouvert** : la ligne "Vue d'ensemble" de `CLAUDE.md` (Yaoundé, Cameroun) ; reste de `docs/AUDIT.md` §7 inchangé.
+
+---
+
+## 2026-08-12 (suite) — Hero (villes→pays), logo réel, téléphone sénégalais, suppression section Équipe
+
+**Contexte** : 4 demandes groupées, à traiter sans nécessairement suivre l'ordre des points ouverts de l'audit.
+
+**Fait (`src/app/App.tsx`)** :
+- **Hero — carte de présence (`AfricaMapVisual`)** : les 3 libellés de villes satellites remplacés par leur pays (`Banjul-Serrekunda` → `Gambie`, `Conakry` → `Guinée`, `Kinshasa` → `RD Congo`), et le badge du siège passé de `KumpaX · Dakar` à **`KumpaX · Sénégal`** (largeur du chip élargie de 56 à 62 pour le texte plus long) — cohérence totale "pays" sur tout le hero, plus aucune ville nommée.
+- **Téléphone** : les 3 occurrences du placeholder `+237 6XX XXX XXX` (indicatif Cameroun) remplacées par `+221 7X XXX XX XX` (format Sénégal), TODO existants conservés — **toujours un placeholder**, l'utilisateur n'a pas fourni de vrai numéro (question posée explicitement, réponse : garder un placeholder au bon format en attendant).
+- **Logo (`Logo` composant)** : l'ancien mark "KX" dessiné en CSS (carré à dégradé bleu `#1234B0→#3B5BFF`) remplacé par le vrai logo fourni par l'utilisateur (`D:\img_dsc\kumpax_logo.png`, copié vers `public/kumpax-logo.png`), affiché via `<img src="/kumpax-logo.png">`. Le texte "KumpaX" à côté du mark est conservé (le fichier fourni est un symbole seul, sans texte).
+- **Section "Notre équipe" retirée entièrement** : la `<section id="equipe">`, le tableau de données `TEAM` (4 membres fictifs), et le lien de nav `{ label: "Équipe", href: "#equipe" }` ont tous été supprimés — plus aucune référence à "équipe"/"TEAM" dans le code (vérifié par recherche).
+
+**Fait — nouveau fichier** : `public/kumpax-logo.png` (copié depuis `D:\img_dsc\kumpax_logo.png`).
+
+**Signalé, non modifié (hors périmètre demandé)** : le remplacement "Dakar"→"Sénégal" + téléphone sénégalais accentue l'incohérence géographique déjà connue (`docs/AUDIT.md` §4.5) — la section Contact affiche toujours "Yaoundé, Cameroun" comme adresse, alors que 2 éléments du site (carte hero + téléphone) pointent désormais vers le Sénégal. À trancher par l'utilisateur.
+
+**Vérifié** : `npm run build` passe sans erreur (deux fois, avant et après le changement de téléphone) ; recherche de "equipe"/"TEAM"/"Équipe" dans `App.tsx` confirmée vide après suppression.
+
+**Doc** : `docs/AUDIT.md` mis à jour (§1, §3, §3.1, §4.3, §4.5, §7) pour refléter ces 4 changements.
+
+**Ouvert** : incohérence géographique Sénégal/Yaoundé (accentuée, voir ci-dessus) ; vrai numéro de téléphone toujours à fournir ; reste de la liste `docs/AUDIT.md` §7 inchangé.
+
+---
+
+## 2026-08-12 — Reprise de contexte, vérification du code physique
+
+**Contexte** : nouvelle session après 16 jours sans activité sur ce projet. Demande explicite de reprendre le contexte à partir du code physique (pas seulement de la doc) et de continuer à consigner les échanges dans les fichiers du projet plutôt qu'en mémoire volatile.
+
+**Fait** : relecture de `CLAUDE.md`, `docs/AUDIT.md` et `docs/HISTORIQUE.md` (suite 17), puis vérification point par point contre l'état réel du code (`git status`, `package.json`, `vite.config.ts`, `index.html`, occurrences téléphone/Yaoundé/Dakar/formulaire dans `App.tsx`).
+
+**Constat** : **aucun changement de code depuis la suite 17** (2026-07-27) — tous les points ouverts de `docs/AUDIT.md` §7 sont toujours dans le même état (pas de dépôt git, formulaire de contact factice, téléphone placeholder ×3, `<title>`/description résidus Figma Make, favicon absent, `figmaAssetResolver` mort, `pnpm-workspace.yaml` incohérent avec npm, incohérence Dakar/Yaoundé). Seule variation mineure : `App.tsx` est passé à 1633 lignes (vs ~1600 documenté), sans changement structurel notable. `docs/AUDIT.md` reste donc à jour, aucune modification nécessaire.
+
+**Ouvert** : identique à `docs/AUDIT.md` §7 — rien de nouveau, en attente de décisions/contenus de la part de l'utilisateur (formulaire de contact, git init, numéro réel, favicon, image OG, title/description, arbitrage Dakar/Yaoundé).
+
+---
+
+## 2026-07-27 (suite 17) — Refresh complet de la documentation
+
+**Contexte** : demande explicite de mettre à jour toute la documentation du projet, après plusieurs sessions de changements (nettoyage, Docker, hero/Dakar, animations) qui avaient rendu certains fichiers obsolètes ou factuellement faux.
+
+**Fait** :
+- **`ATTRIBUTIONS.md`** réécrit : mentionnait encore shadcn/ui et Unsplash comme utilisés, alors que les deux ont été entièrement retirés du code (aucune image ni composant shadcn/ui ne subsiste — vérifié par recherche avant d'écrire). Remplacé par une note factuelle + un historique de ce qui a été retiré, plus mention des polices Google Fonts (Outfit/Inter, aucune attribution requise).
+- **`README.md`** réécrit : ne reflétait plus que l'export Figma Make d'origine ("Premium SaaS Showcase Website", instructions `npm i`/`npm run dev` uniquement). Remplacé par une présentation KumpaX à jour, instructions de dev + build + **déploiement Docker**, et des liens vers `CLAUDE.md`/`docs/AUDIT.md`/`docs/HISTORIQUE.md`.
+- **`docs/AUDIT.md`** mis à jour :
+  - Corrigé une information devenue **fausse** : la table §2 disait encore "React 18.3.1 (peerDependency, pas installée en dépendance directe)", alors que react/react-dom ont été déplacés vers `dependencies` lors du nettoyage (suite 8) — corrigé avec le contexte.
+  - Résumé exécutif et liste d'état mis à jour : Docker et les passes d'animation ajoutés comme faits.
+  - Arborescence (§3) mise à jour : ajout de `public/`, `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `docker/nginx.conf`.
+  - Nouvelle sous-section **3.0 Système d'animation** : résume `Reveal`/`AnimatedStat`, le motif signature (signal sur la carte du hero), et la gestion de `prefers-reduced-motion` — pour que les prochaines sessions sachent réutiliser ce système plutôt que d'en réinventer un.
+  - Deux nouveaux constats ajoutés en §4 (repérés en vérifiant l'état réel du projet, pas seulement en relisant l'historique) : **4.5** incohérence Dakar (carte hero) / Yaoundé (adresse Contact), jamais tranchée depuis qu'elle a été signalée ; **4.6** favicon toujours absent.
+  - Nouveau constat mineur : `vite.config.ts` contient encore le plugin `figmaAssetResolver`, qui pointe vers `src/assets` — un dossier qui n'a **jamais existé** dans ce projet (les images étaient dans `src/imports/`, déjà supprimé). Code mort inerte, sans impact sur le build, ajouté au tableau de recommandations.
+  - Tableau de recommandations (§7) mis à jour avec ces nouveaux points + les tâches Docker/animations marquées comme faites.
+- **`CLAUDE.md`** mis à jour : liste "Points d'attention immédiats" complétée (favicon, incohérence Dakar/Yaoundé) ; nouvelle section **Animations** résumant le système `Reveal`/`AnimatedStat` et la consigne de le réutiliser pour toute nouvelle section plutôt que d'improviser un mécanisme différent.
+- **`docs/HISTORIQUE.md`** : déjà tenu à jour en continu au fil des sessions précédentes — pas de changement structurel nécessaire au-delà de cette nouvelle entrée.
+
+**Vérifié** : aucun fichier source (`src/`) modifié dans cette session — uniquement de la documentation. Pas de build nécessaire.
+
+**Ouvert** : identique à l'état déjà consolidé dans `docs/AUDIT.md` §7 (formulaire de contact, git init, téléphone réel, favicon, `og:image`, `<title>`/description, incohérence Dakar/Yaoundé, npm vs pnpm, `figmaAssetResolver` mort, découpage de `App.tsx`, pages légales).
+
+---
+
 ## 2026-07-27 (suite 16) — Annulation de la demande "suite 14" (filigrane Afrique)
 
 **Fait** : à la demande explicite de l'utilisateur ("annule cette requête"), le filigrane Afrique (`AfricaBackdrop`) est revenu exactement à l'état de "suite 13" — fond plein `absolute inset-0 w-full h-full`, `preserveAspectRatio="xMidYMid slice"`, `opacity-[0.05]`, `hidden lg:block` (masqué sous `lg`). Les changements de "suite 14" (ancrage à droite, tailles 85%/70%, opacités 0.10/0.04, affichage sur mobile) sont annulés — **l'entrée "suite 14" ci-dessous reste dans l'historique pour la traçabilité mais ne reflète plus l'état actuel du code.**
