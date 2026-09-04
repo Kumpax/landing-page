@@ -4,6 +4,25 @@ Ce fichier consigne, session par session, ce qui a été fait sur ce projet avec
 
 ---
 
+## 2026-09-04 — Documentation resynchronisée avec le code physique (post-commit)
+
+**Contexte** : demande explicite de l'utilisateur — "mets à jour toute la documentation du projet en fonction du code physique". `git status` était propre au début de cette session, contrairement à toutes les sessions précédentes documentées : un commit `kumpax_hub:witness` (2026-09-04 04:05:11, hors session Claude Code) avait entre-temps regroupé et poussé sur `origin/main` tout le travail accumulé depuis le 2026-08-25 (correctifs, retrait de `server/`, bascule web3forms, section Témoignages, favicon, 2e bureau Gambie, mises à jour de doc de la session précédente). `CLAUDE.md`/`docs/AUDIT.md` décrivaient encore ce travail comme non commité — écart à corriger en priorité.
+
+**Fait** — relecture intégrale du code physique et comparaison avec `CLAUDE.md`/`docs/AUDIT.md`/`README.md`, corrections apportées :
+- **Statut git** : `CLAUDE.md` (Vue d'ensemble, point 6) et `docs/AUDIT.md` (résumé exécutif, §7) mis à jour — 4 commits (pas 3), branche à jour avec `origin/main`, plus de travail non commité. Les entrées `✅ Fait` de `docs/AUDIT.md` §7 qui portaient encore la mention "correctif non commité" (crash React #130, `contactIcons`) nettoyées.
+- **`dist/` suivi par git** : constaté que le commit `kumpax_hub:witness` avait déjà réglé une partie du problème signalé aux sessions précédentes — `dist/assets/*` (fichiers hashés) ont disparu du suivi (`.gitignore` s'applique désormais correctement dessus), mais `dist/index.html`/`robots.txt`/`sitemap.xml` restent suivis (`git ls-files dist/`). Statut affiné de "ouvert" à "partiellement résolu" dans les deux docs.
+- **Formulaire de contact** : `VITE_WEB3FORMS_ACCESS_KEY` était documentée comme "pas encore renseignée" dans les deux fichiers — obsolète depuis la session précédente (clé renseignée et vérifiée fonctionnelle après un `docker compose up -d --build`, voir entrée du 2026-09-03 ci-dessous). Section réécrite dans `CLAUDE.md` (point 1) et `docs/AUDIT.md` (§1, §4.1, §7) ; ne reste ouvert que la restriction de la clé par domaine sur le dashboard web3forms.
+- **Taille d'`App.tsx`** : `wc -l` donne désormais 1767 lignes (vs "~1670" documenté) — mis à jour dans `CLAUDE.md` et `docs/AUDIT.md` §3.
+- **Commentaire JSX obsolète** : `App.tsx` ligne ~1432, juste au-dessus de la section Témoignages, disait encore `{/* ── TÉMOIGNAGES ── Contenu placeholder (TODO) ── */}` — resté inchangé la veille lors de l'ajout des vrais témoignages (session du 2026-09-03, qui n'avait touché que `src/i18n/`). Retiré (n'a plus lieu d'être). `npm run build` revérifié après coup.
+- **Fichier orphelin découvert** : `default_shadcn_theme.css` à la racine du projet, aucun import nulle part dans `src/` (`grep` sur tout le dépôt) — résidu probable du nettoyage shadcn/ui du 2026-07-27, jamais documenté jusqu'ici. Signalé dans `CLAUDE.md` et `docs/AUDIT.md` (§3, §7) comme à supprimer, pas supprimé cette session (pas demandé, et pas 100% certain qu'il ne serve pas de référence de style pour une reprise future — décision laissée à l'utilisateur).
+- `README.md` relu en entier : déjà cohérent avec le code physique (commandes `npm i`/`cp .env.example .env`/`npm run dev`/`docker compose up -d --build` toutes exactes) — aucune modification nécessaire.
+
+**Vérifié** : `npm run build` (typecheck i18n strict + vite build) passe après le retrait du commentaire JSX obsolète.
+
+**Ouvert** — rien de nouveau par rapport à la session précédente, à l'exception du fichier orphelin et du `dist/` partiellement nettoyé (voir ci-dessus) : téléphones Sénégal/Gambie toujours placeholder, liens sociaux (WhatsApp/Instagram/Facebook) toujours `href="#"`, `og:image`/`twitter:image` désactivés, `<title>`/description toujours résidus Figma Make, pages légales absentes, `App.tsx` toujours un monolithe, ambiguïté npm/pnpm non tranchée. Ce travail de documentation lui-même n'est pas encore commité.
+
+---
+
 ## 2026-09-03 — Témoignages réels (FR fournis par l'utilisateur, traduits en EN) + web3forms débloqué
 
 **Contexte 1 (formulaire)** : l'utilisateur avait renseigné `VITE_WEB3FORMS_ACCESS_KEY` dans `.env`, mais le formulaire échouait encore (`access_key: ""` dans le payload observé côté navigateur). Diagnostic : le conteneur Docker tournait sur un bundle construit *avant* que la clé soit renseignée — Vite inline les vars `VITE_*` au build, pas au runtime, donc un `.env` mis à jour ne change rien sans rebuild (piège déjà documenté dans `CLAUDE.md`). Corrigé par `docker compose up -d --build` ; vérifié en grep-ant la valeur de la clé dans le bundle JS servi par le conteneur reconstruit.

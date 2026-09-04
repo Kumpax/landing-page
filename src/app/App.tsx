@@ -1429,7 +1429,7 @@ export default function App() {
         </Reveal>
       </section>
 
-      {/* ── TÉMOIGNAGES ── Contenu placeholder (TODO), voir src/i18n/{fr,en}.ts ── */}
+      {/* ── TÉMOIGNAGES ── voir src/i18n/{fr,en}.ts ── */}
       <section id="temoignages" className="bg-white">
         <Reveal className="max-w-7xl mx-auto px-6 lg:px-10 py-24">
           <div className="text-center mb-16">
