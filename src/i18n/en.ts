@@ -11,9 +11,9 @@ const en: typeof fr = {
 
   nav: {
     links: ["Home", "Solutions", "Services"],
-    login: "Log in",
-    contact: "Contact us",
     menuToggle: "Toggle menu",
+    contact: "Contact us",
+    // login: "Log in",
   },
 
   hero: {
@@ -25,10 +25,10 @@ const en: typeof fr = {
     ctaPrimary: "Discover our solutions",
     ctaSecondary: "Contact us",
     stats: [
-      { value: "50+", label: "Businesses" },
-      { value: "5", label: "Countries" },
+      { value: "5+", label: "Businesses" },
+      { value: "4", label: "Countries" },
       { value: "5", label: "Platforms" },
-      { value: "98%", label: "Satisfaction" },
+      { value: "99.9%", label: "Satisfaction" },
     ],
     map: {
       alt: "Map of KumpaX's presence across Africa",
@@ -36,7 +36,7 @@ const en: typeof fr = {
       presenceLabel: "Presence",
       presenceValue: "4 countries",
       companiesLabel: "Businesses",
-      companiesValue: "50+",
+      companiesValue: "5+",
       cities: ["Gambia", "Guinea", "DR Congo"],
     },
   },
@@ -183,7 +183,7 @@ const en: typeof fr = {
         title: "KumpaCard — Professional Profile",
         name: "Alexis Kumba",
         role: "CEO — KumpaX",
-        contacts: ["alexis@kumpax.com", "+221 7X XXX XX XX", "kumpax.com"],
+        contacts: ["alexis@kumpax.com", "+221 7X XXX XX XX / +220 7X XXX XX", "kumpax.com"],
         share: "Share",
         qr: "QR Code",
         analyticsTitle: "Analytics",
@@ -249,15 +249,54 @@ const en: typeof fr = {
     ],
   },
 
+  testimonials: {
+    badge: "Trusted by",
+    title: "What our clients say",
+    intro: "Feedback from businesses that have trusted KumpaX with their digital projects.",
+    prevAriaLabel: "Previous testimonial",
+    nextAriaLabel: "Next testimonial",
+    items: [
+      {
+        quote: "With multiple branches spread across the country and over 2,600 SKUs managed at each of them — some similar but distinct — tracking our stock and procurement performance had become a real challenge.\n\nKumpaX supported us through the digital transformation of our businesses with Odoo integration. This solution now lets us better structure and steer our operations, with a clearer view of our activity branch by branch.",
+        author: "Abdoulie JALLOW",
+        role: "CEO",
+        company: "ABLO MOTORS",
+      },
+      {
+        quote: "We were looking for a solution that could efficiently handle our sales across multiple units and sub-units of measure, while improving our accounting and financial management.\n\nWith KumpaX's support on our Odoo integration, we now centralize our sales and track receivables and payments — including for customers paying in installments. This centralization also makes it much easier to consolidate and monitor our financial reports.",
+        author: "Dioulde",
+        role: "Finance Manager",
+        company: "EMAB SARL",
+      },
+      {
+        quote: "There were just two of us running our e-commerce business, and we needed a digital solution that could efficiently centralize our operations: bulk product catalog imports, inventory management, sales tracking, and financial oversight.\n\nWith KumpaX, we set up a lightweight management system tailored to our business, which has made day-to-day management of our catalog, stock, and sales performance far more efficient.",
+        author: "Amina DIOP",
+        role: "Entrepreneur",
+        company: "Harmony Life Shop",
+      },
+      {
+        quote: "We struggled to track expiry dates and manage batches by arrival date. In particular, it was hard to quickly identify which batch needed to ship first, which used to cause significant losses from products reaching their expiration date.\n\nWith KumpaX, we optimized batch traceability and stock management by expiry date. We now have much better control over our stock outflows and have significantly cut losses linked to expired products.",
+        author: "AL KHASIM",
+        role: "Operations Manager",
+        company: "OCAF",
+      },
+    ],
+  },
+
   contact: {
     badge: "Contact",
     title: "Let's talk about your project",
     intro: "Our team responds within 24 business hours to review your needs and offer tailored support.",
     introHighlight: "You can reach us from anywhere: depending on your project's needs, we work remotely or travel on-site.",
-    addressLabel: "Address",
+    addressLabel: "Address (Senegal)",
     addressValue: "Dakar, Senegal",
-    phoneLabel: "Phone or Whatsapp",
-    phoneValue: "+221 7X XXX XX XX",
+    phoneLabel: "Phone or Whatsapp (Senegal)",
+    phoneValue: "+221 77 800 37 37",
+    // TODO: replace with the real Gambia office city before going live
+    addressLabel2: "Address (Gambia)",
+    addressValue2: "KANIFING GIMPEX, Gambia",
+    phoneLabel2: "Phone or Whatsapp (Gambia)",
+    phoneValue2: "+220 453 3707",
     emailLabel: "Email",
     emailValue: "contact@kumpax.com",
     form: {
@@ -270,7 +309,7 @@ const en: typeof fr = {
       submitIdle: "Send message",
       submitSending: "Sending…",
       errorGeneric: "Sending failed. Please try again later or email us directly.",
-      errorNetwork: "Could not reach the server. Check your connection and try again.",
+      errorNetwork: "Could not send your message. Check your connection and try again.",
     },
     success: {
       title: "Message sent!",

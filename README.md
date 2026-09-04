@@ -8,17 +8,11 @@ Basée à l'origine sur un export Figma Make ("Premium SaaS Showcase Website"), 
 
 ```bash
 npm i
+cp .env.example .env   # puis renseigner VITE_WEB3FORMS_ACCESS_KEY, voir CLAUDE.md
 npm run dev
 ```
 
-Le formulaire de contact appelle `/api/contact` — pour le tester en local, lancer aussi l'API en parallèle (voir ci-dessous) : Vite proxifie automatiquement `/api` vers `http://localhost:3001`.
-
-```bash
-cd server
-npm i
-cp ../.env.example ../.env   # puis renseigner RESEND_API_KEY, voir CLAUDE.md
-node --env-file=../.env index.js
-```
+Le formulaire de contact appelle directement `https://api.web3forms.com/submit` depuis le navigateur (aucun backend à lancer en parallèle) — voir CLAUDE.md pour le détail.
 
 ## Build de production
 
@@ -26,16 +20,16 @@ node --env-file=../.env index.js
 npm run build
 ```
 
-Génère les fichiers statiques dans `dist/`.
+Génère les fichiers statiques dans `dist/`. `VITE_WEB3FORMS_ACCESS_KEY` doit être renseignée dans `.env` **avant** ce build : Vite l'inline dans le bundle JS à la compilation, elle ne peut pas être changée après coup sans rebuilder.
 
 ## Déploiement (Docker)
 
 ```bash
-cp .env.example .env   # renseigner RESEND_API_KEY avant de démarrer, voir CLAUDE.md
+cp .env.example .env   # renseigner VITE_WEB3FORMS_ACCESS_KEY avant de démarrer, voir CLAUDE.md
 docker compose up -d --build
 ```
 
-Deux services : le site (nginx, image finale ~40 Mo, pas de runtime Node en production) et une petite API (`server/`, Node) qui envoie les emails du formulaire de contact via Resend — jamais exposée directement, uniquement joignable via `/api/` sur le même port que le site. Voir `CLAUDE.md` pour le détail de la configuration (cache, en-têtes de sécurité, healthcheck, formulaire de contact).
+Un seul service : le site (nginx, image finale ~40 Mo, pas de runtime Node en production, pas de backend applicatif). Le formulaire de contact appelle web3forms directement depuis le navigateur. Voir `CLAUDE.md` pour le détail de la configuration (cache, en-têtes de sécurité, healthcheck, formulaire de contact).
 
 ## Documentation
 

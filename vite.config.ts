@@ -33,16 +33,4 @@ export default defineConfig({
 
   // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
   assetsInclude: ['**/*.svg', '**/*.csv'],
-
-  server: {
-    proxy: {
-      // Même chemin qu'en production (nginx proxifie /api/ vers le conteneur
-      // `api`, voir docker/nginx.conf) — le front appelle toujours un chemin
-      // relatif, jamais une URL absolue vers le port de l'API.
-      '/api': {
-        target: 'http://localhost:3001',
-        changeOrigin: true,
-      },
-    },
-  },
 })

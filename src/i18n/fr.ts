@@ -9,9 +9,9 @@ const fr = {
 
   nav: {
     links: ["Accueil", "Solutions", "Services"],
-    login: "Se connecter",
-    contact: "Nous contacter",
     menuToggle: "Ouvrir/fermer le menu",
+    contact: "Nous contacter",
+    // login: "Se connecter",
   },
 
   hero: {
@@ -23,10 +23,10 @@ const fr = {
     ctaPrimary: "Découvrir nos solutions",
     ctaSecondary: "Nous contacter",
     stats: [
-      { value: "50+", label: "Entreprises" },
-      { value: "5", label: "Pays" },
+      { value: "5+", label: "Entreprises" },
+      { value: "4", label: "Pays" },
       { value: "5", label: "Plateformes" },
-      { value: "98%", label: "Satisfaction" },
+      { value: "99.9%", label: "Satisfaction" },
     ],
     map: {
       alt: "Carte de présence KumpaX en Afrique",
@@ -34,7 +34,7 @@ const fr = {
       presenceLabel: "Présence",
       presenceValue: "4 pays",
       companiesLabel: "Entreprises",
-      companiesValue: "50+",
+      companiesValue: "5+",
       cities: ["Gambie", "Guinée", "RD Congo"],
     },
   },
@@ -181,7 +181,7 @@ const fr = {
         title: "KumpaCard — Profil Professionnel",
         name: "Alexis Kumba",
         role: "CEO — KumpaX",
-        contacts: ["alexis@kumpax.com", "+221 7X XXX XX XX", "kumpax.com"],
+        contacts: ["alexis@kumpax.com", "+221 7X XXX XX XX / +220 7X XXX XX", "kumpax.com"],
         share: "Partager",
         qr: "QR Code",
         analyticsTitle: "Analytics",
@@ -256,16 +256,55 @@ const fr = {
     ],
   },
 
+  testimonials: {
+    badge: "Ils nous font confiance",
+    title: "Ce que disent nos clients",
+    intro: "Des retours d'entreprises qui ont fait confiance à KumpaX pour leurs projets digitaux.",
+    prevAriaLabel: "Témoignage précédent",
+    nextAriaLabel: "Témoignage suivant",
+    items: [
+      {
+        quote: "Avec plusieurs branches réparties à travers le pays et plus de 2 600 références gérées dans chacune d’elles, dont certaines similaires mais différentes, le suivi de nos stocks et de la performance de nos approvisionnements était devenu un véritable défi.\n\nKumpaX nous a accompagnés dans la transformation digitale de nos entreprises grâce à l’intégration d’Odoo. Cette solution nous permet aujourd’hui de mieux structurer et piloter nos opérations, avec une vision plus claire de notre activité par branche.",
+        author: "Abdoulie JALLOW",
+        role: "PDG",
+        company: "ABLO MOTORS",
+      },
+      {
+        quote: "Nous recherchions une solution capable de gérer efficacement nos ventes avec plusieurs unités de mesure et sous-unités, tout en améliorant notre gestion comptable et financière. \n\nGrâce à l’accompagnement de KumpaX dans l’intégration d’Odoo, nous centralisons désormais nos ventes, le suivi des créances et des encaissements, y compris pour les clients réglant par tranches. Cette centralisation facilite également la consolidation et le suivi de nos rapports financiers.",
+        author: "Dioulde",
+        role: "Responsable financier",
+        company: "EMAB SARL",
+      },
+      {
+        quote: "Nous étions deux à piloter notre activité e-commerce et nous recherchions une solution digitale capable de centraliser efficacement nos opérations : importation massive du catalogue produits, gestion des stocks, suivi des ventes et pilotage financier. \n\nAvec KumpaX, nous avons mis en place un système de gestion léger et adapté à notre activité, qui nous permet de gagner en efficacité dans la gestion quotidienne de notre catalogue, de nos stocks et de nos performances commerciales.",
+        author: "Amina DIOP",
+        role: "Entrepreneure",
+        company: "Harmony Life Shop",
+      },
+      {
+        quote: "Nous rencontrions des difficultés dans le suivi des dates de péremption et la gestion des lots selon leur date d’arrivée. Il nous était notamment difficile d’identifier rapidement quel lot devait être livré en priorité, ce qui entraînait auparavant des pertes importantes de produits arrivant à expiration. \n\nAvec KumpaX, nous avons optimisé la traçabilité des lots et la gestion des stocks selon les dates de péremption. Nous maîtrisons désormais mieux nos sorties de stock et avons considérablement réduit les pertes liées aux produits périmés.",
+        author: "AL KHASIM",
+        role: "Chargé des opérations",
+        company: "OCAF",
+      },
+    ],
+  },
+
   contact: {
     badge: "Contact",
     title: "Parlons de votre projet",
     intro: "Notre équipe vous répond sous 24h ouvrées pour étudier vos besoins et vous proposer un accompagnement sur mesure.",
     introHighlight: "Vous pouvez nous écrire depuis n'importe où : selon les besoins de votre projet, nous intervenons à distance ou nous nous déplaçons sur site.",
-    addressLabel: "Adresse",
+    addressLabel: "Adresse (Sénégal)",
     addressValue: "Dakar, Sénégal",
-    phoneLabel: "Téléphone ou Whatsapp", 
-    phoneValue: "+221 7X XXX XX XX",
-    emailLabel: "Email", 
+    phoneLabel: "Téléphone ou Whatsapp (Sénégal)",
+    phoneValue: "+221 77 800 37 37",
+    // TODO: remplacer par la vraie ville du bureau gambien avant mise en production
+    addressLabel2: "Adresse (Gambie)",
+    addressValue2: "KANIFING GIMPEX, Gambie",
+    phoneLabel2: "Téléphone ou Whatsapp (Gambie)",
+    phoneValue2: "+220 453 3707",
+    emailLabel: "Email",
     emailValue: "contact@kumpax.com",
     form: {
       namePlaceholder: "Nom",
@@ -277,7 +316,7 @@ const fr = {
       submitIdle: "Envoyer le message",
       submitSending: "Envoi en cours…",
       errorGeneric: "L'envoi a échoué. Réessayez plus tard ou écrivez-nous directement.",
-      errorNetwork: "Impossible de contacter le serveur. Vérifiez votre connexion et réessayez.",
+      errorNetwork: "Impossible d'envoyer votre message. Vérifiez votre connexion et réessayez.",
     },
     success: {
       title: "Message envoyé !",

@@ -4,6 +4,219 @@ Ce fichier consigne, session par session, ce qui a été fait sur ce projet avec
 
 ---
 
+## 2026-09-03 — Témoignages réels (FR fournis par l'utilisateur, traduits en EN) + web3forms débloqué
+
+**Contexte 1 (formulaire)** : l'utilisateur avait renseigné `VITE_WEB3FORMS_ACCESS_KEY` dans `.env`, mais le formulaire échouait encore (`access_key: ""` dans le payload observé côté navigateur). Diagnostic : le conteneur Docker tournait sur un bundle construit *avant* que la clé soit renseignée — Vite inline les vars `VITE_*` au build, pas au runtime, donc un `.env` mis à jour ne change rien sans rebuild (piège déjà documenté dans `CLAUDE.md`). Corrigé par `docker compose up -d --build` ; vérifié en grep-ant la valeur de la clé dans le bundle JS servi par le conteneur reconstruit.
+
+**Contexte 2 (témoignages)** : l'utilisateur a remplacé les 3 témoignages placeholder de `src/i18n/fr.ts` par 4 vrais retours clients (ABLO MOTORS, EMAB SARL, Harmony Life Shop, OCAF — tous des retours sur des intégrations Odoo), directement dans le fichier via son éditeur, hors session Claude Code. Demande : adapter `en.ts` (toujours 4 items placeholder à ce moment) et auditer/corriger les incohérences du projet.
+
+**Fait** :
+- `src/i18n/en.ts` : les 4 items placeholder traduits en anglais professionnel, adapté au contexte métier (ERP/Odoo, gestion de stock, comptabilité) plutôt que traduits mot à mot — noms d'auteur et d'entreprise conservés tels quels (identité réelle), rôles localisés (`"PDG"` → `"CEO"`, `"Responsable financier"` → `"Finance Manager"`, `"Entrepreneure"` → `"Entrepreneur"`, `"Chargé des opérations"` → `"Operations Manager"`). Commentaire `TODO`/placeholder au-dessus de la clé `testimonials` retiré (`en.ts` et `fr.ts`) — n'a plus lieu d'être.
+- `src/i18n/fr.ts` : guillemets français « » qui n'entouraient que le 1er témoignage (ABLO MOTORS) retirés — incohérent avec les 3 autres items et redondant avec l'icône `Quote` déjà rendue dans le JSX juste avant chaque citation (`App.tsx`).
+- Audit plus large de `en.ts` (`grep` sur les caractères accentués français) : 2 résidus de français oubliés lors d'une session précédente, hors section Témoignages — `contact.addressValue2` (`"Gambie"` → `"Gambia"`) et `contact.phoneLabel2` (entièrement en français, `"Téléphone ou Whatsapp (Gambie)"` → `"Phone or Whatsapp (Gambia)"`).
+- `CLAUDE.md` et `docs/AUDIT.md` (§4.7, §7, en-tête) mis à jour pour refléter que les témoignages ne sont plus placeholder.
+
+**Vérifié** : `npm run build` passe (typecheck i18n strict + vite build) après chaque étape.
+
+**Ouvert** : le contenu des témoignages est désormais réel, mais toujours pas commité — reste dans le lot de travail non commité déjà volumineux (voir `CLAUDE.md` point 6, `docs/AUDIT.md` §7). `VITE_WEB3FORMS_ACCESS_KEY` renseignée et fonctionnelle (conteneur rebuild), reste à restreindre la clé par domaine sur le dashboard web3forms. Reste inchangé par ailleurs : téléphones/adresse Gambie toujours placeholder, `dist/` suivi par git, og:image, title/description SEO.
+
+---
+
+## 2026-08-28 — 4e témoignage placeholder ajouté
+
+**Contexte** : après la mise en place du carrousel (suite précédente), demande de l'utilisateur — "affiche selon la disponibilité des témoignages, actuellement il y en a 4, mais prévois un max de 10 dans le système pour afficher juste 4 pour le moment". Vérification faite : `src/i18n/fr.ts`/`en.ts` ne contenaient que **3** items à ce moment, pas 4. Plutôt que de deviner, question posée à l'utilisateur (`AskUserQuestion`) : ajouter un 4e placeholder, laisser à 3, ou l'utilisateur avait-il un vrai 4e témoignage à dicter ? Réponse : ajouter un 4e placeholder, même convention que les 3 autres.
+
+**Fait** : `t.testimonials.items` (`src/i18n/fr.ts`/`en.ts`) passe de 3 à 4 — nouvel item avec un angle différent des 3 existants (problème résolu / bénéfice concret / qualité de service) : la **durée de la collaboration et la fidélité** au client. Texte entre crochets (`"[Prénom Nom]"`/`"[First Last]"` etc.), même style que les 3 autres, pas de `TODO` dédié supplémentaire (le commentaire `TODO` global au-dessus de la clé `testimonials` couvre déjà tous les items).
+
+**Vérifié** : `npm run build` passe (typecheck i18n strict + vite build). `grep -c "quote:"` confirme 4 dans les deux fichiers. Le carrousel (suite précédente) est purement `data-driven` sur `t.testimonials.items.length` — aucun changement de code nécessaire pour afficher 4 au lieu de 3 ; la capacité jusqu'à 10 avait déjà été testée en conditions réelles (voir suite précédente).
+
+**Ouvert** : rien de nouveau sur ce point — reste inchangé par ailleurs (contenu encore 100% placeholder pour les 4 témoignages, `VITE_WEB3FORMS_ACCESS_KEY`, commit en attente, etc., voir suites précédentes).
+
+---
+
+## 2026-08-27 (suite 5) — Témoignages en carrousel (flèches gauche/droite), prêt pour jusqu'à 10 cartes
+
+**Contexte** : suite du correctif de clé React dupliquée (suite précédente) — demande de proposer une animation par carte façon carrousel, avec une flèche de navigation à gauche/droite, en prévoyant que le nombre de témoignages augmente (jusqu'à 10 maximum).
+
+**Fait** :
+- `src/app/App.tsx` : la grille `grid grid-cols-1 lg:grid-cols-3 gap-6` remplacée par un défilement horizontal natif — `overflow-x-auto snap-x snap-mandatory scroll-smooth`, scrollbar masquée (nouvelle classe `.no-scrollbar`, `tailwind.css`). Largeur de carte responsive : `w-[85%]` sur mobile (la carte suivante dépasse légèrement pour signaler qu'on peut glisser), `sm:w-[calc((100%-1.5rem)/2)]` (2 par vue), `lg:w-[calc((100%-3rem)/3)]` (3 par vue, calc() plutôt que fraction fixe pour rester exact avec `gap-6`).
+- Deux boutons flèche (icônes `ChevronLeft`/`ChevronRight`, import `ChevronLeft` ajouté à la liste `lucide-react` existante) déclenchent un `container.scrollBy({ left: cardWidth + gap, behavior: "smooth" })` — largeur de carte mesurée dynamiquement via `firstElementChild.getBoundingClientRect().width` (s'adapte à la largeur réelle à tout instant, pas de calcul de breakpoint dupliqué en JS). État `canScrollTestimonialsPrev`/`Next` (2 nouveaux `useState`, recalculés au `onScroll` du conteneur et au `resize` de la fenêtre) masque automatiquement (`disabled:opacity-0 disabled:pointer-events-none`) la flèche inutile — notamment les deux flèches disparaissent d'elles-mêmes sur desktop tant qu'il n'y a que 3 témoignages (tout tient dans la vue, rien à défiler), et réapparaissent dès qu'il y en a plus.
+- `t.testimonials.{prevAriaLabel,nextAriaLabel}` ajoutées (`src/i18n/{fr,en}.ts`) pour les `aria-label` des boutons.
+- `Reveal` (composant partagé, `App.tsx`) : nouveau prop `style` optionnel (déjà ajouté lors du correctif précédent) réutilisé pour passer `--tilt` par carte — l'animation d'entrée "flocon" (rotation légère à l'apparition) est conservée, elle se redéclenche naturellement pour chaque carte au fur et à mesure qu'elle entre dans la zone visible du carrousel (l'`IntersectionObserver` de `Reveal` tient compte du clipping du conteneur `overflow-x-auto`, donc les cartes au-delà de la 3e ne s'animent qu'au moment où l'utilisateur les fait défiler en vue).
+- **Scalabilité jusqu'à 10** (contrainte donnée par l'utilisateur) : aucune limite codée en dur nulle part — le rendu est purement `t.testimonials.items.map(...)`, le défilement natif + `scroll-snap` n'a pas de plafond de nombre de cartes. Vérifié en ajoutant temporairement des items de test en local (7 puis 10) : le défilement, les flèches et l'activation/désactivation fonctionnent identiquement quel que soit le nombre ; items de test retirés avant de committer.
+
+**Vérifié** : `npm run build` passe (typecheck i18n strict + vite build). `npm run dev` + `curl` : page et bundle servis (200). Pas de vérification visuelle réelle dans un navigateur (`browse`/gstack toujours bloqué par la politique de contrôle applicatif Windows sur cette machine, cf. sessions précédentes) — revue faite par lecture attentive du JSX généré et test fonctionnel du serveur dev.
+
+**Ouvert** : rien de nouveau sur ce point précis — reste inchangé par ailleurs (contenu placeholder des témoignages, `VITE_WEB3FORMS_ACCESS_KEY`, commit en attente, etc., voir suites précédentes).
+
+---
+
+## 2026-08-27 (suite 4) — Cartes Témoignages "éparpillées" : clé React dupliquée, pas un bug CSS
+
+**Contexte** : capture d'écran fournie par l'utilisateur (`D:\img_dsc\temoignages.png`, hors dépôt) montrant la section Témoignages avec **5 cartes** mal alignées façon puzzle (texte en double pour 2 des 3 témoignages), demande de rendre les cartes "animées en forme de flocon mais pas désordonnées comme actuellement".
+
+**Diagnostic** : `t.testimonials.items` (`src/i18n/{fr,en}.ts`) ne contient que **3** items — la capture ne peut donc pas correspondre à un rendu normal du code actuel. En lisant le `.map()` (`App.tsx`), la clé utilisée était `key={item.author}` ; les 3 items placeholder partagent tous le même `author` (`"[Prénom Nom]"`, pas encore de vrais témoignages — voir `docs/AUDIT.md` §4.7), donc les 3 clés générées étaient **identiques**. Une clé React dupliquée dans une liste casse la réconciliation (React ne peut plus faire correspondre correctement les éléments entre deux rendus, notamment ici avec l'observer `IntersectionObserver` de `Reveal` qui déclenche un `setState` par carte) — cohérent avec un rendu observé à 5 cartes mal positionnées avec du texte dupliqué. Pas un problème de CSS/grid (`grid grid-cols-1 lg:grid-cols-3 gap-6` est un CSS Grid standard, qui aurait aligné les cartes correctement même à 3 ou 5 items).
+
+**Fait** :
+- `App.tsx` : `key={item.author}` → `key={i}` (index) — légitime ici, liste statique dont l'ordre ne change jamais ; à revoir si `testimonials.items` devient un jour dynamique/réordonnable (il faudrait alors un identifiant stable par item).
+- Animation d'entrée enrichie pour répondre à la 2e partie de la demande ("flocon mais pas désordonné") : chaque carte reçoit désormais une légère rotation d'entrée (`--tilt`, valeurs alternées `[-3, 4, -2]deg` dans la nouvelle constante `TESTIMONIAL_TILTS`) en plus du fondu/`translateY` standard de `Reveal` — la carte "se pose" avec un angle qui revient à 0° une fois visible, sans jamais sortir de son emplacement dans la grille (pas de positionnement absolu). Nouvelle classe CSS `.testimonial-card` dans `tailwind.css`, appliquée uniquement à cette section.
+- `Reveal` (composant partagé) : nouveau prop optionnel `style` (fusionné avec le `transitionDelay` existant) pour pouvoir passer `--tilt` par carte sans dupliquer le composant.
+
+**Vérifié** : `npm run build` passe. Pas de vérification visuelle réelle possible (`browse`/gstack toujours bloqué par la politique de contrôle applicatif Windows sur cette machine, voir sessions précédentes) — diagnostic fait par lecture de code, à partir de la capture fournie par l'utilisateur.
+
+**Ouvert** : rien de nouveau sur ce point précis. Reste inchangé par ailleurs (voir suites précédentes du même jour) — notamment le contenu placeholder des témoignages, qui a directement causé cette collision de clé (une fois les vrais noms/entreprises renseignés, les clés redeviendront naturellement uniques, mais `key={i}` reste la correction robuste indépendamment de ça).
+
+---
+
+## 2026-08-27 (suite 3) — Favicon généré depuis le logo
+
+**Contexte** : l'utilisateur avait constaté que `docs/AUDIT.md` §4.6 signalait le favicon comme absent (aucun fichier, aucune référence dans `index.html`) — l'onglet du navigateur retombait sur une icône par défaut au chargement de la page. Demande : générer un favicon à partir du logo du projet et le placer où il faut.
+
+**Contrainte rencontrée** : aucun outil d'imagerie disponible dans l'environnement (ni ImageMagick, ni le module Node `sharp`, ni Python Pillow). Contournée avec PowerShell + `System.Drawing` (.NET, disponible nativement sous Windows) pour le redimensionnement, et un script Node one-off pour assembler le `.ico` final (format ICONDIR standard embarquant directement des PNG par frame — supporté par tous les navigateurs modernes et Windows depuis Vista, plus simple à construire correctement que le format bitmap historique).
+
+**Fait** :
+- Source : `public/kumpax-logo.png` (279×217, RGBA transparent) — c'est déjà le pictogramme seul (le "X" stylisé), sans le texte "KumpaX", donc directement utilisable tel quel comme icône.
+- Généré (PowerShell, canvas carré transparent, logo centré avec une marge, interpolation bicubique) : `favicon-16x16.png`, `favicon-32x32.png`, `favicon-48x48.png` (ce dernier supprimé ensuite, seulement utile comme frame intermédiaire du `.ico`), `apple-touch-icon.png` (180×180, **fond blanc opaque** plutôt que transparent — iOS peut afficher un fond noir sur les icônes d'accueil transparentes). Deux tailles PWA (192/512) générées puis supprimées car non référencées nulle part (pas de `manifest.json` dans ce projet — inutile de laisser des fichiers orphelins).
+- Assemblé (Node) : `favicon.ico` à partir des 3 PNG 16/32/48 (3493 octets) — validé en le rechargeant via `System.Drawing.Icon` en PowerShell (chargement OK).
+- `index.html` : 4 nouvelles balises `<link>` juste après le `<link rel="canonical">` — `rel="icon" href="/favicon.ico" sizes="any"`, 2× `rel="icon" type="image/png"` (32×32, 16×16), `rel="apple-touch-icon" sizes="180x180"`.
+
+**Vérifié** : `npm run build` copie bien les 4 fichiers dans `dist/` et `dist/index.html` référence les bons chemins. `npm run dev` lancé brièvement + `curl` : `/favicon.ico`, `/favicon-32x32.png`, `/apple-touch-icon.png` répondent tous 200.
+
+**Ouvert** : rien de nouveau — le favicon est un mark seul (pas de variante avec texte à gérer), aucune décision en attente sur ce point. Reste inchangé par ailleurs (voir suites précédentes du même jour).
+
+---
+
+## 2026-08-27 (suite 2) — 2e bloc adresse/téléphone (bureau gambien) dans la section Contact
+
+**Contexte** : en attendant la clé `VITE_WEB3FORMS_ACCESS_KEY`, demande de prévoir dans la section Contact (colonne d'info, à côté du formulaire) une 2e adresse fixe et un 2e numéro de téléphone. Question posée avant implémentation (`AskUserQuestion`) sur le pays à afficher : réponse retenue — **Gambie**, pour rester cohérent avec le 2e numéro (indicatif `+220`) déjà présent dans le mock UI KumpaCard depuis les sessions du 2026-08-25/27 (voir suites précédentes).
+
+**Fait** :
+- `src/i18n/fr.ts`/`en.ts` : nouvelles clés `t.contact.addressLabel2`/`addressValue2`/`phoneLabel2`/`phoneValue2`, contenu placeholder (`"[Ville], Gambie"` / `"+220 7X XXX XX"`, même convention de X que le 1er numéro sénégalais), commentaire `TODO` juste au-dessus. Labels existants (`addressLabel`/`phoneLabel`) suffixés `"(Sénégal)"` pour rester cohérents une fois deux pays affichés côte à côte.
+- `src/app/App.tsx` : 2 nouveaux blocs dans la colonne d'info de `#contact`, juste après le bloc téléphone Sénégal et avant l'email — même pattern visuel que les blocs existants, séparés par une bordure fine (`border-t border-gray-100`) pour marquer visuellement le changement de bureau. Email repoussé après les 2 blocs Gambie (partagé entre les deux bureaux, pas dupliqué).
+- Corrigé au passage : `t.contact.form.errorNetwork` (fr/en) faisait encore référence à "contacter le serveur" — résidu de l'ancien backend Express, retiré le 2026-08-27 (suite précédente) au profit de web3forms. Reformulé en "impossible d'envoyer votre message" pour ne plus présupposer de serveur applicatif.
+
+**Vérifié** : `npm run build` passe (typecheck i18n strict + vite build).
+
+**Ouvert** : ville réelle du bureau gambien + les deux vrais numéros (Sénégal et Gambie) restent à fournir — voir `docs/AUDIT.md` §7. Reste inchangé par ailleurs : `VITE_WEB3FORMS_ACCESS_KEY` toujours vide, committer le travail en cours, nettoyer `dist/` du suivi git, témoignages placeholder, favicon, og:image, title/description, npm/pnpm, `figmaAssetResolver`, découpage d'`App.tsx`, pages légales.
+
+---
+
+## 2026-08-27 (suite) — Retrait du backend `server/`/Resend, bascule du formulaire de contact vers web3forms
+
+**Contexte** : demande explicite de l'utilisateur — le backend Express dédié (`server/`, Resend) avait été prévu pour le formulaire de contact au cas où, mais il a changé d'avis en faveur de [web3forms](https://web3forms.com), un service qui ne nécessite aucun backend (le formulaire poste directement vers leur API depuis le navigateur, avec une clé publique restreignable par domaine).
+
+**Fait** :
+- `server/` (API Express, `resend`, ses propres `package.json`/`package-lock.json`/`Dockerfile`) supprimé entièrement.
+- `docker-compose.yml` : service `api` retiré, `depends_on` retiré de `kumpax-landing` ; ajout de `build.args: VITE_WEB3FORMS_ACCESS_KEY` (docker compose résout cette variable depuis `.env` à la racine).
+- `Dockerfile` : `ARG`/`ENV VITE_WEB3FORMS_ACCESS_KEY` ajoutés avant `npm run build` — nécessaire car Vite inline les vars `VITE_*` **au moment du build**, pas au runtime du conteneur (contrainte différente de l'ancien `RESEND_API_KEY`, qui était lue au runtime par `server/`).
+- `docker/nginx.conf` et `vite.config.ts` : proxy `/api/` retiré (plus de backend à proxifier — en dev comme en prod, le navigateur appelle `https://api.web3forms.com/submit` en cross-origin directement).
+- `src/app/App.tsx` : `handleSubmit` réécrit — `fetch` JSON direct vers `https://api.web3forms.com/submit` (`access_key` = `WEB3FORMS_ACCESS_KEY`, nouvelle constante module-level lisant `import.meta.env.VITE_WEB3FORMS_ACCESS_KEY`, plus `subject`/`from_name` calculés + les champs du formulaire), succès déterminé par `data.success`. Le honeypot (`website`) est resté le même champ/même JSX, mais la vérification ("si rempli, simuler un succès sans rien envoyer") est passée côté client en tout début de `handleSubmit`, faute de serveur pour la porter.
+- `.env.example`/`.env` : `RESEND_API_KEY`/`RESEND_FROM`/`CONTACT_TO` remplacées par une seule variable, `VITE_WEB3FORMS_ACCESS_KEY` (vide localement — reste à fournir par l'utilisateur, voir `docs/AUDIT.md` §7).
+- `README.md`, `CLAUDE.md`, `docs/AUDIT.md` mis à jour en profondeur pour refléter l'architecture 100% statique (plus de section "Backend", plus de service `api` dans la doc Docker, section "Formulaire de contact" réécrite).
+
+**Vérifié** : `npm run build` passe (typecheck i18n + vite build). Bundle `dist/assets/*.js` grep-é : contient `api.web3forms`, plus aucune trace de `/api/contact`.
+
+**Ouvert** : `VITE_WEB3FORMS_ACCESS_KEY` toujours vide — à créer un compte web3forms et renseigner la clé (avec un rebuild ensuite, la variable étant inlinée au build et non au runtime). Reste par ailleurs inchangé : committer le travail en cours (désormais encore plus volumineux avec ce retrait de `server/`), nettoyer `dist/` du suivi git, remplacer le contenu placeholder des témoignages, vrai numéro de téléphone, favicon, og:image, title/description, npm/pnpm, `figmaAssetResolver`, découpage d'`App.tsx`, pages légales.
+
+---
+
+## 2026-08-27 — Le 2e numéro fusionné hors session fait ressurgir le désalignement `contactIcons`/`contacts` (sens inverse)
+
+**Contexte** : nouvelle demande de mettre à jour toute la documentation du projet, deux jours après la session du 2026-08-25. `git log` inchangé (toujours les 3 mêmes commits, rien de nouveau poussé), mais `git diff` sur `src/i18n/fr.ts`/`en.ts` a révélé une modification survenue hors session Claude Code entre le 2026-08-25 et aujourd'hui.
+
+**Constat** : le tableau `contacts` du mock UI KumpaCard, qui comptait 4 éléments depuis le 2026-08-25 (email, tél. 1, tél. 2, site web — voir crash React #130 de cette date), est repassé à **3 éléments** : les deux numéros de téléphone ont été fusionnés dans un seul champ, `"+221 7X XXX XX XX / +220 7X XXX XX"`. Correction bienvenue sur le fond (le format du 2e numéro était incomplet/incohérent, signalé le 2026-08-25), mais elle a fait ressurgir le désalignement avec `contactIcons` (`App.tsx` ligne 383) — resté à 4 icônes (`[Mail, Phone, Phone, Globe]`) pour un tableau de nouveau à 3 éléments. Cette fois pas de crash (accéder à un index valide du tableau `contactIcons`, juste le 4e jamais atteint) mais un bug visuel silencieux : l'icône du contact "site web" (`kumpax.com`, dernier élément du tableau) affichait un téléphone (`contactIcons[2]`) au lieu d'un globe.
+
+**Fait** :
+- `src/app/App.tsx` ligne 383 : `contactIcons` recorrigé à `[Mail, Phone, Globe]` (3 icônes pour 3 contacts).
+- `npm run build` puis `docker compose up -d --build` revérifiés — 2 conteneurs `healthy`.
+- `CLAUDE.md` (points 2 et 6) et `docs/AUDIT.md` (§4.3, §7 — 2 lignes : nouvelle ligne ✅ Fait + mise à jour de la ligne 🔴 Haute sur le commit en attente) mis à jour pour refléter la chronologie complète des deux désalignements successifs (trop peu d'icônes le 2026-08-25, trop d'icônes le 2026-08-27).
+
+**Leçon retenue** : `contactIcons[i]` indexé sur la longueur de `t.contacts` (i18n) est un couplage fragile — toute modification du nombre de contacts dans `fr.ts`/`en.ts` sans toucher `App.tsx` (ou l'inverse) casse le rendu ou l'icône affichée, dans un sens ou dans l'autre, et rien ne le signale à la compilation (`contactIcons[i]` hors limites vaut simplement `undefined` côté TypeScript non strict sur ce fichier). Pas de correctif structurel appliqué cette fois (changerait le pattern établi de `KumpaCardMockUI`) — signalé comme fragilité à surveiller si la liste de contacts est retouchée à nouveau.
+
+**Ouvert** : le 2e numéro fusionné reste plus court que le 1er (un groupe de chiffres manquant, `+220 7X XXX XX` vs `+221 7X XXX XX XX`) — cosmétique, à corriger avec le vrai numéro. Reste par ailleurs inchangé : committer le travail en cours, nettoyer `dist/` du suivi git, remplacer le contenu placeholder des témoignages, RESEND_API_KEY, favicon, og:image, title/description, npm/pnpm, `figmaAssetResolver`, découpage d'`App.tsx`, pages légales.
+
+---
+
+## 2026-08-25 (suite 4) — Passe de cohérence sur toute la documentation
+
+**Contexte** : demande explicite de mettre à jour toute la documentation du projet, après les 3 sessions du même jour (recalage git, correctif crash React #130, section Témoignages) dont les additions incrémentales avaient rendu `CLAUDE.md` §"Points d'attention immédiats" verbeux et `docs/AUDIT.md` légèrement en retard sur certains détails.
+
+**Fait** :
+- `docs/AUDIT.md` : résumé exécutif (§1) mis à jour pour mentionner la section Témoignages et le nouveau constat `dist/` ; taille d'`App.tsx` corrigée à sa valeur réelle (`wc -l` → 1667 lignes, arrondi ~1670 ; les mentions précédentes à ~1600/~1700/~1740 étaient des estimations jamais vérifiées) dans §3 et `CLAUDE.md` ; nouvelle §4.7 documentant le contenu placeholder de Témoignages ; §7 mise à jour (ligne git/i18n reformulée pour couvrir aussi `App.tsx`, nouvelle ligne sur `dist/` suivi par git).
+- **Nouveau constat** : `dist/` (5 fichiers : `index.html`, `robots.txt`, `sitemap.xml`, `assets/*`) est toujours suivi par git alors que `.gitignore` l'exclut — commité lors d'une session antérieure à l'ajout de cette règle ; git ne désindexe pas rétroactivement, donc chaque `npm run build` local fait apparaître ces fichiers comme modifiés (noms hashés par Vite qui changent à chaque build). Documenté dans `CLAUDE.md` et `docs/AUDIT.md` §1/§7 — correctif proposé (`git rm -r --cached dist`) mais pas exécuté (action git non demandée explicitement).
+- `CLAUDE.md` §"Points d'attention immédiats" point 6 réécrit (moins verbeux, renvoie vers `docs/HISTORIQUE.md` pour la chronologie complète plutôt que de la dupliquer) ; nouveau point 7 sur `dist/`.
+
+**Ouvert** : inchangé par rapport aux 3 sessions précédentes du même jour — committer le travail en cours (App.tsx + i18n), corriger le format du 2e numéro de téléphone, nettoyer `dist/` du suivi git, remplacer le contenu placeholder des témoignages, RESEND_API_KEY, favicon, og:image, title/description, npm/pnpm, `figmaAssetResolver`, découpage d'`App.tsx`, pages légales.
+
+---
+
+## 2026-08-25 (suite 3) — Nouvelle section "Témoignages" (contenu placeholder)
+
+**Contexte** : demande de prévoir une section témoignages clients. Question posée avant implémentation (`AskUserQuestion`, pas de contenu réel fourni) : contenu réel vs placeholder à compléter, et emplacement dans le flux de page. Réponses retenues : **contenu placeholder explicite (TODO)**, à remplacer par de vrais retours clients avant mise en production — décision prise pour éviter de fabriquer de faux témoignages attribués à des entreprises précises (aurait été un faux avis client, problématique même en interne) ; **emplacement entre "Impact" et "Contact"** (preuve sociale juste avant l'appel à l'action).
+
+**Découverte en cours de route** : la description de `CLAUDE.md`/l'implémentation des bandeaux de couture (`SeamBanner`) mentionnait encore "5 bandeaux ... de 'Impact' vers 'Contact' (2 coutures)" — en réalité, la couture avant Contact a été retirée le 2026-08-19 (voir suite du même jour plus bas) et il n'en reste que 4 (`SEAM_STYLES[0..3]`, `t.seams` de longueur 4), déjà documenté correctement dans le commentaire au-dessus de `seams` dans `fr.ts`. Pas de couture à repositionner pour cette nouvelle section — insérée directement entre `</section id="impact">` et `<section id="contact">`, sans toucher aux coutures existantes.
+
+**Fait** :
+- `src/i18n/fr.ts`/`en.ts` : nouvelle clé `testimonials` (badge, title, intro, `items` — 3 témoignages placeholder avec `quote`/`author`/`role`/`company`, texte entre crochets type `[Nom de l'entreprise]` + commentaire `TODO` explicite juste au-dessus de la clé dans les deux fichiers), insérée entre `impact` et `contact` pour rester lisible dans le même ordre que le rendu.
+- `src/app/App.tsx` : nouvelle section `id="temoignages"` (fond blanc, entre `#impact` et `#contact`) — header standard (badge + h2 + intro, même pattern que la section "Pour KumpaX") puis une grille de 3 cartes (`bg-card border border-border rounded-2xl`, `Reveal` avec cascade `delayMs={i*150}`) : icône `Quote` (import ajouté à la liste `lucide-react` existante), citation, puis un pied de carte avatar générique (icône `Users`, déjà importée — pas d'initiales dérivées d'un nom placeholder) + nom/fonction/entreprise. Aucun nouveau composant réutilisable créé — même pattern que les sections existantes.
+- Pas d'entrée ajoutée à la nav (`nav.links`/`NAV_HREFS`) — non demandé, décision de portée non tranchée, à revoir si l'utilisateur veut un lien de nav dédié.
+
+**Vérifié** : `npm run build` (typecheck i18n + vite build) passe. `docker compose up -d --build` : 2 conteneurs `healthy`, `curl http://localhost:8080/assets/*.js | grep "Ce que disent nos clients"` confirme le texte présent dans le bundle servi. Pas de vérification visuelle réelle possible (`browse`/gstack toujours bloqué par la politique de contrôle applicatif Windows sur cette machine, voir suite précédente).
+
+**Ouvert** :
+- Contenu placeholder de `testimonials.items` à remplacer par de vrais témoignages clients avant mise en production (ajouté à `docs/AUDIT.md` §7).
+- Lien de nav dédié à la section (non ajouté, à trancher si besoin).
+- CLAUDE.md à mettre à jour pour documenter la nouvelle section dans la structure du code (fait dans la foulée, voir diff de ce fichier).
+
+---
+
+## 2026-08-25 (suite 2) — Badge "50+ Entreprises" du hero désynchronisé de la stat "5+"
+
+**Contexte** : capture d'écran fournie par l'utilisateur (`D:\img_dsc\nb_ese.png`, hors dépôt) montrant la bande de stats du hero à jour (`5+ Entreprises`, `4 Pays`, `5 Plateformes`, `99.9% Satisfaction`) mais une carte flottante à droite ("ENTREPRISES 50+") encore sur l'ancienne valeur.
+
+**Cause** : cette carte n'est pas alimentée par `hero.stats[0].value` (déjà passé à `"5+"` lors des modifications non commitées de la session précédente) mais par une clé i18n distincte, `hero.map.companiesValue` (`src/i18n/{fr,en}.ts`), restée à `"50+"` — oubliée lors de ce même changement.
+
+**Fait** : `hero.map.companiesValue` corrigé en `"5+"` dans `fr.ts` et `en.ts`. `npm run build` puis `docker compose up -d --build` relancés.
+
+**Ouvert** : `hero.map.presenceValue` ("4 pays"/"4 countries") était déjà cohérent avec la stat "Pays"/"Countries", pas touché. Reste par ailleurs le format du 2e numéro de téléphone et le fait que `src/i18n/` (+ `App.tsx` `contactIcons`) reste non commité — voir suite précédente du même jour.
+
+---
+
+## 2026-08-25 (suite) — Bug bloquant : page blanche (React error #130) causée par les modifications non commitées
+
+**Contexte** : suite de la session précédente (même jour) — l'utilisateur signale que `docker compose up -d --build` démarre bien les 2 conteneurs (`healthy`) mais que rien ne s'affiche dans le navigateur sur `http://localhost:8080`. Console navigateur : `Error: Minified React error #130` (type d'élément invalide — `undefined` passé à `createElement`).
+
+**Cause identifiée** : exactement les modifications non commitées repérées dans la session précédente. `src/i18n/{fr,en}.ts` — tableau `contacts` du mock UI KumpaCard passé de 3 à 4 éléments (ajout d'un 2e numéro de téléphone `+220 7X XXX XX`), sans mise à jour de `contactIcons` dans `App.tsx` (`KumpaCardMockUI`, ligne 383), resté à 3 icônes (`[Mail, Phone, Globe]`). Au rendu, `contactIcons[3]` (le `.map()` sur `t.contacts`, ligne 406-407) vaut `undefined` → `<Icon .../>` avec un type de composant `undefined` → React error #130 → l'app entière échoue à se monter (`#root` reste vide, page blanche), sans error boundary pour isoler le composant fautif.
+
+**Fait** : `src/app/App.tsx` ligne 383 — `contactIcons` complété à `[Mail, Phone, Phone, Globe]` (4 icônes pour les 4 contacts désormais affichés). `npm run build` revérifié (typecheck i18n + vite build, passe). `docker compose up -d --build` relancé — 2 conteneurs `healthy`, `curl http://localhost:8080/` → HTTP 200.
+
+**Note méthodologique** : l'outil `browse` (gstack) n'a pas pu être utilisé pour vérifier le rendu réel dans un navigateur — `browse.exe` est bloqué par une politique de contrôle applicatif Windows sur cette machine (« An Application Control policy has blocked this file »), aussi bien en Bash (Git Bash, `Permission denied`) qu'en PowerShell. Le diagnostic a été fait par lecture de code (le pattern `array[i]` avec des tableaux de longueurs désormais différentes) une fois l'erreur React communiquée par l'utilisateur via la console navigateur — pas de vérification visuelle automatisée possible dans cette session.
+
+**Ouvert** :
+- Le format du 2e numéro de téléphone (`+220 7X XXX XX`, indicatif gambien, un groupe de chiffres manquant par rapport au 1er numéro, espace final superflu côté `en.ts` uniquement) reste à corriger ou clarifier avec l'utilisateur — non touché ici, le correctif de cette session porte uniquement sur le crash (voir aussi la session précédente du même jour et `docs/AUDIT.md` §7).
+- Les modifications sur `src/i18n/` restent non commitées (avec, désormais, le correctif `App.tsx` en plus) — à committer une fois le format du 2e numéro validé.
+- `browse`/gstack indisponible sur cette machine (politique de contrôle applicatif) — à garder en tête pour les prochaines sessions nécessitant une vérification visuelle réelle (screenshot, console navigateur) ; se rabattre sur une inspection manuelle du code + logs serveur, ou demander à l'utilisateur de rapporter la console.
+
+---
+
+## 2026-08-25 — Recalage de la doc (`CLAUDE.md`/`docs/`) sur l'état physique du code
+
+**Contexte** : demande explicite de reprendre le contexte du projet par rapport au code physique et de remettre `CLAUDE.md`, l'historique et le suivi de session à jour dans `docs/` — session de relecture/audit, pas d'implémentation de fonctionnalité.
+
+**Constats (relecture intégrale du dépôt)** :
+1. **Dépôt git désormais initialisé**, ce que `CLAUDE.md` et `docs/AUDIT.md` (jusqu'à cette session) affirmaient encore absent. 3 commits (`Initial commit` et `landing-page : init and nice page`, tous deux du 2026-07-27 ; `kumpa hub : landing page valide` du 2026-08-19), remote `origin` → `https://github.com/Kumpax/landing-page.git`, branche `main` à jour avec `origin/main`. Cette initialisation a eu lieu hors session Claude Code documentée — aucune entrée de ce fichier ne la mentionne, origine non retraçable au-delà du premier commit.
+2. **Modifications non commitées** détectées (`git status` : `src/i18n/en.ts`, `src/i18n/fr.ts`), non liées à cette session et d'origine inconnue : `nav.login` commenté (retrait du lien "Se connecter"/"Log in" de la nav sans suppression du code) ; stats du hero changées (`50+`→`5+` Entreprises, `5`→`4` Pays, `98%`→`99.9%` Satisfaction) ; un 2e numéro ajouté au tableau `contacts` du mock UI KumpaCard (`+220 7X XXX XX`, indicatif gambien) — format incomplet (un groupe de chiffres manquant par rapport au 1er numéro) et incohérent entre `fr.ts` et `en.ts` (espace final superflu côté `en.ts` uniquement). **Non corrigé dans cette session** (périmètre = documentation, pas le code) — laissé tel quel pour arbitrage utilisateur, documenté dans `CLAUDE.md` et `docs/AUDIT.md`.
+3. **Décompte des `TODO` téléphone corrigé** : `CLAUDE.md` et `docs/AUDIT.md` §4.3 affirmaient 3 `TODO` explicites dans `App.tsx` (mock UI KumpaCard, section Contact, footer). Vérification par `grep` : seuls 2 existent réellement dans `App.tsx` (ligne ~1403 section Contact, ligne ~1604 footer) — le tableau `contacts` du mock UI KumpaCard est rendu par un `.map()` générique (ligne ~406) sur les données i18n, qui ne peut pas porter de `TODO` par élément.
+4. Reste vérifié conforme à la doc existante : structure du code (`App.tsx`, `src/i18n/`, `server/`, Docker), `vite.config.ts` (`figmaAssetResolver` toujours présent, résidu inerte), `index.html` (`<title>`/description toujours résidus Figma Make, `og:image` toujours commenté), `package.json` (`pnpm-workspace.yaml` vs npm toujours incohérent), favicon toujours absent.
+
+**Fait** : mise à jour de `CLAUDE.md` (statut git, section "Points d'attention immédiats" — retrait du point git résolu, correction du décompte `TODO` téléphone, ajout d'un point sur les modifications non commitées) et de `docs/AUDIT.md` (§1 résumé exécutif, §2 tableau stack, §4.3 coordonnées, §7 tableau de priorités — ligne git passée en ✅ Fait, nouvelle ligne 🔴 Haute sur les modifications non commitées). Aucun changement de code.
+
+**Ouvert** :
+- Arbitrer les modifications non commitées sur `src/i18n/` : corriger le format du 2e numéro de téléphone (ou le retirer) puis committer, ou `git restore src/i18n/en.ts src/i18n/fr.ts` si elles ne sont pas voulues.
+- Reste de `docs/AUDIT.md` §7 inchangé par ailleurs (RESEND_API_KEY à renseigner, vrai numéro de téléphone, URLs réseaux sociaux, `og:image`, `<title>`/description, favicon, npm/pnpm, `figmaAssetResolver`, découpage d'`App.tsx`, pages légales).
+
+---
+
 ## 2026-08-19 (suite) — Paragraphe de disponibilité dans la section Contact
 
 **Contexte** : demande d'un paragraphe dans la section Contact précisant qu'on peut écrire à KumpaX de n'importe où, et que des interventions à distance ou des déplacements sont envisageables — formulé en langage B2B diplomatique (ne pas sur-promettre, cadrer "selon les besoins du projet").

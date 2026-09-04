@@ -23,6 +23,32 @@
   transform: translateY(0);
 }
 
+/* Témoignages : entrée "flocon" qui se pose — légère rotation par carte
+   (--tilt, alternée en JS) + zoom en plus du fondu/translateY de .reveal,
+   toujours strictement dans la grille (jamais de positionnement absolu) et
+   revenue à 0° une fois visible. Mêmes règles de spécificité/ordre de
+   cascade que .reveal ci-dessus, donc pas besoin de dupliquer la transition
+   ni le garde-fou prefers-reduced-motion (voir plus bas dans ce fichier). */
+.testimonial-card {
+  transform: translateY(24px) rotate(var(--tilt, 0deg)) scale(0.94);
+}
+
+.testimonial-card.reveal-visible {
+  transform: translateY(0) rotate(0deg) scale(1);
+}
+
+/* Carrousel Témoignages : défilement natif (overflow-x-auto + scroll-snap
+   dans App.tsx), scrollbar masquée puisque des flèches pilotent déjà la
+   navigation — la barre native serait redondante et alourdirait le visuel. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Signature motion — hero map: a signal travels from the Dakar HQ node out to
    each connected country, echoing "KumpaX connects businesses across Africa"
    instead of a static illustration. Ambient, continuous, low-key. */

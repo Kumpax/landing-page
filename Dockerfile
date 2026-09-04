@@ -2,6 +2,12 @@
 FROM node:24-alpine AS build
 WORKDIR /app
 
+# Public web3forms access key — must be present at build time since Vite
+# inlines VITE_* vars into the JS bundle (no server left to hold a secret).
+# Passed in by docker-compose.yml (build.args), sourced from .env.
+ARG VITE_WEB3FORMS_ACCESS_KEY
+ENV VITE_WEB3FORMS_ACCESS_KEY=$VITE_WEB3FORMS_ACCESS_KEY
+
 # Install dependencies first so this layer is cached as long as the
 # lockfile doesn't change (much faster rebuilds when only src/ changes).
 COPY package.json package-lock.json ./

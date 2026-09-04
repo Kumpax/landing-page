@@ -4,8 +4,8 @@ import {
   ArrowRight, Menu, X, Check, BarChart3, Users, Globe,
   Package, Bell, Code2, Headphones, GraduationCap,
   RefreshCw, DollarSign, Mail,
-  TrendingUp, Zap, ChevronRight, Phone, Search,
-  FileText, Activity, Send, Loader2, AlertCircle,
+  TrendingUp, Zap, ChevronRight, ChevronLeft, Phone, Search,
+  FileText, Activity, Send, Loader2, AlertCircle, Quote,
 } from "lucide-react";
 import {
   SiJavascript, SiReact, SiTypescript, SiAngular, SiNodedotjs,
@@ -23,7 +23,17 @@ import type { Translations } from "../i18n/fr";
 
 const NAV_HREFS = ["#accueil", "#solutions", "#services"];
 
+// Clé publique web3forms (docs.web3forms.com) — conçue pour être exposée
+// côté client, contrairement à une clé API classique : le service la
+// rate-limite et la restreint par domaine depuis son dashboard, pas nous.
+const WEB3FORMS_ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string | undefined;
+
 const TRUST_ICONS = [Code2, Zap, Headphones, Globe];
+
+// Légère rotation d'entrée par carte témoignage ("flocon" qui se pose),
+// alternée pour ne jamais donner un angle uniforme — reste toujours dans la
+// grille (aucun positionnement absolu), l'angle revient à 0° une fois visible.
+const TESTIMONIAL_TILTS = [-3, 4, -2];
 
 const DEV_SKILLS = [
   { name: "JavaScript", Icon: SiJavascript, color: "#F7DF1E" },
@@ -619,10 +629,12 @@ function Reveal({
   children,
   className = "",
   delayMs = 0,
+  style,
 }: {
   children: ReactNode;
   className?: string;
   delayMs?: number;
+  style?: React.CSSProperties;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);
@@ -653,7 +665,7 @@ function Reveal({
     <div
       ref={ref}
       className={`reveal ${visible ? "reveal-visible" : ""} ${className}`}
-      style={delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
+      style={delayMs ? { transitionDelay: `${delayMs}ms`, ...style } : style}
     >
       {children}
     </div>
@@ -828,6 +840,9 @@ export default function App() {
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const testimonialsTrackRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollTestimonialsPrev, setCanScrollTestimonialsPrev] = useState(false);
+  const [canScrollTestimonialsNext, setCanScrollTestimonialsNext] = useState(true);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 60);
@@ -835,19 +850,63 @@ export default function App() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Carrousel Témoignages : défilement horizontal natif (scroll-snap) plutôt
+  // qu'un slider à index géré en JS — s'adapte sans calcul à n'importe quel
+  // nombre de témoignages (jusqu'à 10 prévus, voir CLAUDE.md) et au swipe
+  // tactile gratuitement. Les flèches ne font que déclencher un scrollBy.
+  const updateTestimonialsScrollState = () => {
+    const el = testimonialsTrackRef.current;
+    if (!el) return;
+    setCanScrollTestimonialsPrev(el.scrollLeft > 4);
+    setCanScrollTestimonialsNext(el.scrollLeft < el.scrollWidth - el.clientWidth - 4);
+  };
+
+  useEffect(() => {
+    updateTestimonialsScrollState();
+    window.addEventListener("resize", updateTestimonialsScrollState);
+    return () => window.removeEventListener("resize", updateTestimonialsScrollState);
+  }, []);
+
+  const scrollTestimonials = (direction: 1 | -1) => {
+    const el = testimonialsTrackRef.current;
+    if (!el) return;
+    const card = el.firstElementChild as HTMLElement | null;
+    const gap = 24; // gap-6
+    const amount = card ? card.getBoundingClientRect().width + gap : el.clientWidth * 0.9;
+    el.scrollBy({ left: direction * amount, behavior: "smooth" });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (form.website) {
+      // Honeypot rempli : probable bot. On simule un succès sans rien
+      // envoyer à web3forms, plutôt que de révéler que la soumission a été
+      // détectée comme spam.
+      setSubmitted(true);
+      return;
+    }
     setSubmitError(null);
     setSending(true);
     try {
-      const res = await fetch("/api/contact", {
+      const res = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
+          subject: `Nouveau message depuis kumpax.com — ${form.sujet || "Contact"}`,
+          from_name: form.nom,
+          nom: form.nom,
+          entreprise: form.entreprise,
+          email: form.email,
+          telephone: form.telephone,
+          sujet: form.sujet,
+          message: form.message,
+        }),
       });
       const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.ok) {
-        setSubmitError(data?.error || t.contact.form.errorGeneric);
+      if (!data?.success) {
+        console.error("web3forms submission failed", data);
+        setSubmitError(t.contact.form.errorGeneric);
         return;
       }
       setSubmitted(true);
@@ -1370,6 +1429,77 @@ export default function App() {
         </Reveal>
       </section>
 
+      {/* ── TÉMOIGNAGES ── Contenu placeholder (TODO), voir src/i18n/{fr,en}.ts ── */}
+      <section id="temoignages" className="bg-white">
+        <Reveal className="max-w-7xl mx-auto px-6 lg:px-10 py-24">
+          <div className="text-center mb-16">
+            <div className="inline-flex items-center gap-2 bg-secondary text-primary rounded-full px-4 py-1.5 mb-5 text-xs font-semibold uppercase tracking-wider">
+              {t.testimonials.badge}
+            </div>
+            <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-5 tracking-tight">
+              {t.testimonials.title}
+            </h2>
+            <p className="text-muted-foreground max-w-xl mx-auto text-base md:text-lg leading-relaxed">
+              {t.testimonials.intro}
+            </p>
+          </div>
+
+          <div className="relative">
+            <div
+              ref={testimonialsTrackRef}
+              onScroll={updateTestimonialsScrollState}
+              className="no-scrollbar flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2"
+            >
+              {t.testimonials.items.map((item, i) => (
+                <Reveal
+                  key={i}
+                  delayMs={Math.min(i, 5) * 120}
+                  className="testimonial-card snap-start shrink-0 w-[85%] sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)] bg-card border border-border rounded-2xl p-7 flex flex-col gap-5"
+                  style={{ "--tilt": `${TESTIMONIAL_TILTS[i % TESTIMONIAL_TILTS.length]}deg` } as React.CSSProperties}
+                >
+                  <Quote className="w-8 h-8 text-primary/25 flex-shrink-0" />
+                  <p className="text-foreground text-sm md:text-base leading-relaxed flex-1 whitespace-pre-line">
+                    {item.quote}
+                  </p>
+                  <div className="flex items-center gap-3 pt-5 border-t border-border">
+                    <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center flex-shrink-0">
+                      <Users className="w-4 h-4 text-primary" />
+                    </div>
+                    <div>
+                      <div className="text-foreground font-semibold text-sm">{item.author}</div>
+                      <div className="text-muted-foreground text-xs">{item.role} · {item.company}</div>
+                    </div>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+
+            {t.testimonials.items.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => scrollTestimonials(-1)}
+                  disabled={!canScrollTestimonialsPrev}
+                  aria-label={t.testimonials.prevAriaLabel}
+                  className="absolute top-1/2 left-1 lg:-left-5 -translate-y-1/2 w-11 h-11 rounded-full bg-white border border-border shadow-md flex items-center justify-center text-foreground hover:bg-secondary hover:text-primary disabled:opacity-0 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.96] transition-all z-10"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollTestimonials(1)}
+                  disabled={!canScrollTestimonialsNext}
+                  aria-label={t.testimonials.nextAriaLabel}
+                  className="absolute top-1/2 right-1 lg:-right-5 -translate-y-1/2 w-11 h-11 rounded-full bg-white border border-border shadow-md flex items-center justify-center text-foreground hover:bg-secondary hover:text-primary disabled:opacity-0 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:scale-[0.96] transition-all z-10"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </>
+            )}
+          </div>
+        </Reveal>
+      </section>
+
       {/* ── CONTACT SECTION — "Parlons de votre projet" ── */}
       <section id="contact" className="py-24 bg-background">
         <Reveal className="max-w-6xl mx-auto px-6 lg:px-10">
@@ -1393,18 +1523,28 @@ export default function App() {
                 </span>
               </p>
 
-              <div className="space-y-6">
+              <div className="space-y-3">
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 mb-1">{t.contact.addressLabel}</div>
+                  <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 mb-0.5">{t.contact.addressLabel}</div>
                   <div className="text-foreground font-medium text-sm">{t.contact.addressValue}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 mb-1">{t.contact.phoneLabel}</div>
-                  {/* TODO: remplacer par le vrai numéro de téléphone KumpaX avant mise en production */}
+                  <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 mb-0.5">{t.contact.phoneLabel}</div>
+                  {/* TODO: remplacer par le vrai numéro de téléphone KumpaX (Sénégal) avant mise en production */}
                   <div className="text-foreground font-medium text-sm">{t.contact.phoneValue}</div>
                 </div>
+                <div className="pt-3 border-t border-gray-100">
+                  <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 mb-0.5">{t.contact.addressLabel2}</div>
+                  {/* TODO: remplacer par la vraie ville du bureau gambien avant mise en production */}
+                  <div className="text-foreground font-medium text-sm">{t.contact.addressValue2}</div>
+                </div>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 mb-1">{t.contact.emailLabel}</div>
+                  <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 mb-0.5">{t.contact.phoneLabel2}</div>
+                  {/* TODO: remplacer par le vrai numéro de téléphone KumpaX (Gambie) avant mise en production */}
+                  <div className="text-foreground font-medium text-sm">{t.contact.phoneValue2}</div>
+                </div>
+                <div className="pt-3 border-t border-gray-100">
+                  <div className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 mb-0.5">{t.contact.emailLabel}</div>
                   <div className="text-primary font-medium text-sm">{t.contact.emailValue}</div>
                 </div>
               </div>
@@ -1436,7 +1576,8 @@ export default function App() {
                     {/* Honeypot anti-spam : invisible pour un humain (hors écran, pas
                         display:none pour rester "vu" par les bots qui l'ignoreraient
                         sinon), ignoré des lecteurs d'écran et du parcours clavier. Un
-                        champ rempli ici fait échouer silencieusement l'envoi côté API. */}
+                        champ rempli ici fait échouer silencieusement l'envoi côté
+                        client (handleSubmit) — rien n'est envoyé à web3forms. */}
                     <input
                       type="text"
                       name="website"
